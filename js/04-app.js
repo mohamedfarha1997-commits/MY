@@ -2,6 +2,239 @@ if(!RMY_CARD){
 (function(){
 'use strict';
 var AUTH_KEY='khat-entaj-auth';
+
+/* ---------- قفل الصفحة: لما جهاز يفتح صفحة، الباقي يشوفوها "مشغولة" لحد ما يخرج منها ----------
+   القفل بيتسجل في ملف locks.json على درايف، جنب ملفات الداتا (مش جوه الداتا نفسها، فالمزامنة ما بتتأثرش).
+   بيشتغل بس لو الجهاز متوصل بدرايف ومعاه توكن صالح، وأي فشل بيتجاهل والشاشة بتفتح عادي.
+   كتابة آخر واحد بتكسب: ده قفل استشاري مش ضمان كامل. */
+var LK_FILE='locks.json',LK_STALE=150000,LK_BEAT=60000,LK_POLL=3000,LK_IDLE=300000,LK_MSG_TTL=600000,LK_MSG_GAP=3000;
+var LK_DEV=(function(){try{var d=localStorage.getItem('rmy-dev');if(!d){d=Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem('rmy-dev',d);}return d;}catch(e){return 'nodev';}})();
+var LK_SID=(function(){try{var s=sessionStorage.getItem('rmy-sid');if(!s){s=Math.random().toString(36).slice(2)+Date.now().toString(36);sessionStorage.setItem('rmy-sid',s);}return s;}catch(e){return Math.random().toString(36).slice(2);}})();
+/* أزرار التنقل (ما بتعدّلش داتا): بتفضل شغالة حتى لو الصفحة مقفولة على حد تاني */
+var LK_NAV={tab:1,sTab:1,fillTab:1,calNav:1,calDay:1,calClose:1,calToday:1,sheetClose:1,formClose:1,oClose:1,oToggle:1,wasteClose:1,wasteFilter:1,wasteGrpOpen:1,filter:1,fgFilter:1,fgSel:1,fgClear:1,goStock:1,deepRefresh:1,logout:1,cardOffClose:1,notifAsk:1,notifLater:1};
+var LK={list:[],page:null,id:null,miss:0,pend:0,q:Promise.resolve(),act:Date.now(),msgAt:0};
+var LK_INERT=[];
+/* مفتاح الصفحة الحالية: التبويب، وتبويب الإعدادات أو الأقسام الفرعية لو مفتوحين */
+function lkOn(){return !!(GD.on&&GD.seeded&&authed()&&gdTokOk());}
+function lkKey(){
+  if(!U.view||U.view==='verify')return null;
+  var k=U.view;
+  if(k==='settings'&&U.sTab!=null)k+=':'+U.sTab;
+  if(k==='filling'&&U.fillTab)k+=':'+U.fillTab;
+  return k;
+}
+function lkName(){var c=sessionCode(),u=c?userByCode(c):null;return u&&u.name?String(u.name):'المالك';}
+/* السجل بيتعتبر شغال لو نبضته أحدث من LK_STALE، ومش سجل جلسة قديمة على نفس الجهاز */
+function lkValid(r){return Date.now()-Number(r.at)<LK_STALE&&!(r.dev===LK_DEV&&r.sid!==LK_SID);}
+function lkQueue(page){
+  return LK.list.filter(function(r){return r.page===page&&lkValid(r);}).sort(function(a,b){
+    return (Number(a.since||a.at)-Number(b.since||b.at))||(a.sid<b.sid?-1:a.sid>b.sid?1:0);
+  });
+}
+function lkHolder(page){var q=lkQueue(page);return q[0]&&q[0].sid!==LK_SID?q[0]:null;}
+function lkMineOk(page){return LK.list.some(function(r){return r.page===page&&r.sid===LK_SID&&lkValid(r);});}
+/* ملف locks.json: أقدم ملف بالاسم ده (عشان كل الأجهزة تتفق على نفس الملف) */
+function lkFileId(){
+  if(LK.id)return Promise.resolve(LK.id);
+  if(Date.now()-LK.miss<30000)return Promise.resolve(null);
+  var q=encodeURIComponent("name='"+LK_FILE+"' and trashed=false");
+  return gdApi('https://www.googleapis.com/drive/v3/files?q='+q+'&orderBy=createdTime&pageSize=5&fields=files(id)&spaces=drive')
+    .then(function(r){return r.json();}).then(function(j){
+      var id=j.files&&j.files[0]?j.files[0].id:null;
+      if(id)LK.id=id;else LK.miss=Date.now();
+      return id;
+    });
+}
+function lkRead(){
+  return lkFileId().then(function(id){
+    if(!id)return [];
+    return gdApi('https://www.googleapis.com/drive/v3/files/'+id+'?alt=media').then(function(r){return r.text();}).then(function(t){
+      var j=null;try{j=t&&t.trim()?JSON.parse(t):null;}catch(e){j=null;}
+      return j&&Array.isArray(j.records)?j.records:[];
+    });
+  });
+}
+function lkPut(recs){
+  var body=JSON.stringify({app:'khat-entaj',v:1,lock:true,savedAt:Date.now(),records:recs},null,2);
+  return lkFileId().then(function(id){
+    if(id)return gdApi('https://www.googleapis.com/upload/drive/v3/files/'+id+'?uploadType=media&fields=id',{method:'PATCH',headers:{'Content-Type':'application/json'},body:body});
+    var b='lk'+Date.now().toString(36);
+    var mp='--'+b+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify({name:LK_FILE,mimeType:'application/json'})+'\r\n--'+b+'\r\nContent-Type: application/json\r\n\r\n'+body+'\r\n--'+b+'--';
+    return gdApi('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+b},body:mp})
+      .then(function(r){return r.json();}).then(function(j){if(j.id)LK.id=j.id;});
+  });
+}
+/* كل عمليات القفل بتتنفذ واحدة ورا التانية، والقراءة بتتأجل لو فيه كتابة شغالة */
+function lkRun(fn){
+  LK.pend++;
+  var p=LK.q.then(fn).then(function(v){return {ok:true,v:v};},function(e){if(e&&e.code===404)LK.id=null;return {ok:false,e:e};});
+  LK.q=p.then(function(){LK.pend--;});
+  return p;
+}
+/* قراءة الملف، وتعديل السجلات (السجلات المنتهية بتتشال تلقائياً)، وكتابة الملف تاني */
+function lkUpdate(fn){
+  return lkRun(function(){
+    return lkRead().then(function(arr){
+      var out=fn(arr.filter(function(r){return r&&r.id&&Date.now()-Number(r.at)<LK_STALE;}));
+      return lkPut(out).then(function(){LK.list=out;});
+    });
+  });
+}
+function lkEnter(key){
+  var now=Date.now();
+  return lkUpdate(function(arr){
+    var prev=arr.filter(function(r){return r.sid===LK_SID&&r.page===key;})[0];
+    var rest=arr.filter(function(r){return r.sid!==LK_SID;});
+    rest.push({id:'lk_'+LK_SID+'_'+key,page:key,sid:LK_SID,dev:LK_DEV,user:lkName(),at:now,since:prev?(Number(prev.since)||now):now});
+    return rest;
+  });
+}
+function lkLeave(){
+  LK.page=null;
+  if(!lkOn())return Promise.resolve();
+  return lkUpdate(function(arr){return arr.filter(function(r){return r.sid!==LK_SID;});});
+}
+/* نبضة كل دقيقة عشان القفل ما ينتهيش وانت لسه فاتح الصفحة. لو مفيش حركة من المستخدم لمدة ٥ دقايق بنوقف النبضة، والقفل بيبطل لوحده */
+function lkBeat(){
+  var page=LK.page;
+  if(!page||!lkOn()||Date.now()-LK.act>=LK_IDLE)return;
+  lkUpdate(function(arr){
+    var now=Date.now(),mine=arr.filter(function(r){return r.sid===LK_SID&&r.page===page;})[0];
+    var rest=arr.filter(function(r){return r.sid!==LK_SID;});
+    if(mine)rest.push(Object.assign({},mine,{at:now,user:lkName()}));
+    else rest.push({id:'lk_'+LK_SID+'_'+page,page:page,sid:LK_SID,dev:LK_DEV,user:lkName(),at:now,since:now});
+    return rest;
+  });
+}
+function lkPoll(){
+  if(!lkOn()){lkPaint();return;}
+  if(LK.pend)return;
+  lkRun(function(){return lkRead().then(function(arr){LK.list=arr;lkPaint();});});
+}
+/* بيتنادى مع كل رسم للصفحة: لو الصفحة اتغيرت بنسجّل دخولك عليها (حتى لو حد تاني فيها، بتتحط في الطابور) */
+function lkSettle(){
+  var key=lkOn()?lkKey():null;
+  if(key!==LK.page){
+    if(key){LK.page=key;lkEnter(key);}
+    else lkLeave();
+  }
+  lkPaint();
+}
+function lkSeen(id){try{return (JSON.parse(sessionStorage.getItem('rmy-lk-seen')||'[]')||[]).indexOf(id)>=0;}catch(e){return false;}}
+function lkMarkSeen(id){try{var a=JSON.parse(sessionStorage.getItem('rmy-lk-seen')||'[]')||[];a.push(id);sessionStorage.setItem('rmy-lk-seen',JSON.stringify(a.slice(-40)));}catch(e){}}
+/* رسالة من اللي مستني: بتتكتب جوه سجل المرسل، وصاحب الصفحة بيشوفها مع القراءة الجاية */
+function lkSend(text,st,btn){
+  text=String(text||'').trim().slice(0,140);
+  var page=LK.page,h=page?lkHolder(page):null;
+  if(!text)return false;
+  if(!h){st.textContent='الصفحة اتفتحت، مفيش حد بيعدّل دلوقتي';return false;}
+  if(Date.now()-LK.msgAt<LK_MSG_GAP){st.textContent='استنى ثواني قبل الرسالة الجاية';return false;}
+  LK.msgAt=Date.now();
+  var msg={id:'m'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),to:h.sid,text:text,at:Date.now()};
+  if(btn){btn.disabled=true;setTimeout(function(){btn.disabled=false;},LK_MSG_GAP);}
+  st.textContent='جاري الإرسال…';
+  lkUpdate(function(arr){
+    var mine=arr.filter(function(r){return r.sid===LK_SID&&r.page===page;})[0];
+    var rest=arr.filter(function(r){return r.sid!==LK_SID;});
+    var base=mine||{id:'lk_'+LK_SID+'_'+page,page:page,sid:LK_SID,dev:LK_DEV,user:lkName(),at:Date.now(),since:Date.now()};
+    rest.push(Object.assign({},base,{msg:msg}));
+    return rest;
+  }).then(function(r){st.textContent=r.ok?'✓ الرسالة اتبعتت لـ '+(h.user||'الموظف'):'الرسالة ما اتبعتتش، جرّب تاني';});
+  return true;
+}
+/* الشاشة اللي فوق الصفحة المشغولة: بتقفل الكليك على كل حاجة لحد ما الصفحة تتفضى، ومعاها خانة رسالة */
+function lkBuild(){
+  var ov=document.createElement('div');
+  ov.id='lkOv';ov.setAttribute('role','alertdialog');ov.setAttribute('aria-modal','true');ov.setAttribute('dir','rtl');ov.setAttribute('lang','ar');
+  ov.innerHTML='<div class="lk-card"><div class="lk-ic" aria-hidden="true">⏳</div><h3>الصفحة مشغولة</h3>'+
+    '<p class="lk-tx"></p><small class="lk-tm"></small><small class="lk-q"></small>'+
+    '<div class="lk-msg"><div class="lk-quick"></div>'+
+    '<div class="lk-row"><input type="text" maxlength="140" placeholder="اكتب رسالة لمن بيشتغل"><button type="button" class="lk-send">إرسال</button></div>'+
+    '<small class="lk-st"></small></div>'+
+    '<button type="button" class="lk-home">رجوع للرئيسية</button></div>';
+  var quick=ov.querySelector('.lk-quick'),st=ov.querySelector('.lk-st'),inp=ov.querySelector('input'),sb=ov.querySelector('.lk-send');
+  ['محتاج الصفحة دلوقتي','لو سمحت خلّص بسرعة','هتخلص قريب؟'].forEach(function(t){
+    var b=document.createElement('button');b.type='button';b.textContent=t;
+    b.addEventListener('click',function(){lkSend(t,st,sb);});
+    quick.appendChild(b);
+  });
+  var sendIt=function(){if(lkSend(inp.value,st,sb))inp.value='';};
+  sb.addEventListener('click',sendIt);
+  inp.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();sendIt();}});
+  ov.querySelector('.lk-home').addEventListener('click',function(){go('home');});
+  return ov;
+}
+function lkText(ov,h){
+  var tx=ov.querySelector('.lk-tx'),tm=ov.querySelector('.lk-tm'),qe=ov.querySelector('.lk-q');
+  var t=(h.user||'موظف')+' بيعدّل على الصفحة دي دلوقتي. الشاشة هتتفتح تلقائياً أول ما يخلص.';
+  if(tx.textContent!==t)tx.textContent=t;
+  var mins=Math.max(0,Math.floor((Date.now()-Number(h.since||h.at))/60000));
+  var tmT=mins<1?'بيعدّل من أقل من دقيقة':'بيعدّل من '+mins+' دقيقة';
+  if(tm.textContent!==tmT)tm.textContent=tmT;
+  var q=lkQueue(LK.page),idx=q.findIndex(function(r){return r.sid===LK_SID;});
+  if(idx<0)idx=q.length;
+  var ahead=q.slice(1,idx).map(function(r){return r.user||'موظف';});
+  var behind=Math.max(0,q.length-1-idx);
+  var qt=idx<=1?'انت الجاي بعده: أول ما يخلص الصفحة بتتفتح لك':'ترتيبك في الدور: '+idx+' (قبلك: '+ahead.join('، ')+')';
+  if(behind>0)qt+='\nوراك '+behind+' مستنيين';
+  if(qe.textContent!==qt)qe.textContent=qt;
+  var hb=ov.querySelector('.lk-home');if(hb)hb.hidden=(U.view==='home');
+}
+function lkOverlay(h){
+  var ov=document.getElementById('lkOv');
+  if(!h){
+    if(ov)ov.remove();
+    LK_INERT.forEach(function(el){el.removeAttribute('inert');});LK_INERT=[];
+    return;
+  }
+  if(!ov){ov=lkBuild();document.body.appendChild(ov);}
+  Array.prototype.forEach.call(document.body.children,function(el){
+    if(el!==ov&&!el.hasAttribute('inert')){el.setAttribute('inert','');LK_INERT.push(el);}
+  });
+  lkText(ov,h);
+}
+/* رسالة واردة لصاحب الصفحة: بتظهر فوق الشاشة لحد ما يضغط تمام */
+function lkShowMsg(l){
+  var host=document.getElementById('lkMsgs');
+  if(!host){host=document.createElement('div');host.id='lkMsgs';document.body.appendChild(host);}
+  var d=document.createElement('div');d.className='lk-pop';d.setAttribute('role','alert');
+  d.innerHTML='<b></b><span></span><button type="button">تمام</button>';
+  d.querySelector('b').textContent='💬 رسالة من '+(l.user||'موظف')+' (مستني الصفحة)';
+  d.querySelector('span').textContent=l.msg.text;
+  d.querySelector('button').addEventListener('click',function(){d.remove();if(!host.children.length)host.remove();});
+  host.appendChild(d);
+  try{navigator.vibrate&&navigator.vibrate(200);}catch(e){}
+}
+function lkCheckMsgs(){
+  LK.list.forEach(function(l){
+    var m=l.msg;
+    if(!m||l.sid===LK_SID||l.page!==LK.page||m.to!==LK_SID)return;
+    if(!lkValid(l)||Date.now()-Number(m.at)>LK_MSG_TTL||lkSeen(m.id))return;
+    lkMarkSeen(m.id);lkShowMsg(l);
+  });
+}
+function lkPaint(){
+  var on=!!LK.page&&lkOn();
+  lkOverlay(on?lkHolder(LK.page):null);
+  if(on)lkCheckMsgs();
+}
+/* الضغطة على أي زرار تعديل في الصفحة المشغولة بتتقفل، والضغطة على زرار التنقل بتعدي */
+function lkGate(e){
+  var t=e.target;
+  if(!t||!t.closest||!t.closest('#app'))return;
+  if(!LK.page||!lkOn())return;
+  var a=t.closest('[data-act]');
+  if(a&&LK_NAV[a.dataset.act])return;
+  if(lkHolder(LK.page)){e.preventDefault();e.stopImmediatePropagation();lkPaint();return;}
+  if(!lkMineOk(LK.page))lkEnter(LK.page);
+}
+document.addEventListener('click',lkGate,true);
+document.addEventListener('submit',lkGate,true);
+['pointerdown','keydown','input'].forEach(function(ev){document.addEventListener(ev,function(){LK.act=Date.now();},true);});
+setInterval(lkPoll,LK_POLL);
+setInterval(lkBeat,LK_BEAT);
+document.addEventListener('visibilitychange',function(){if(!document.hidden){lkBeat();lkPoll();}});
+
 /* الـ PIN الرئيسي للمالك متخزن في S.auth (بيتزامن مع درايف)، مش في الكود */
 function checkPin(p){
   if(!S.auth)return Promise.resolve(false);
@@ -3985,9 +4218,9 @@ function loginBtnsHTML(){
   var bio=bioSupported()&&!!localStorage.getItem(BIO_KEY);
   var fp='<button class="bioFp" data-act="bioGo" aria-label="الدخول بالبصمة" title="الدخول بالبصمة"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/><path d="M2 12a10 10 0 0 1 18-6"/><path d="M2 16h.01"/><path d="M21.8 16c.2-2 .131-5.354 0-6"/><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/><path d="M8.65 22c.21-.66.45-1.32.57-2"/><path d="M9 6.8a6 6 0 0 1 9 5.2v2"/></svg><span>الدخول بالبصمة</span></button>';
   var lbtn=U.lbusy?'<button class="btn block" data-act="login" disabled>جاري الدخول...</button>':'<button class="btn block" data-act="login">دخول</button>';
-  return '<style>.bioRow{display:flex;gap:10px;align-items:center;width:100%}.bioRow .bioFp{flex:1 1 auto;width:100%;max-width:none;height:56px}'+
+  return '<style>.bioRow{display:flex;gap:10px;align-items:center;width:100%}.bioRow .bioFp{flex:0 0 56px;width:56px;max-width:56px;height:56px}'+
     '.bioFp{flex:0 0 auto;width:100%;height:56px;border:0;border-radius:0;padding:0;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;color:#3A0E1F;font:800 16px/1 Cairo,system-ui,sans-serif;background:linear-gradient(120deg,#F8E9EE 0%,#B8355C 100%);clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px);transition:transform .15s ease}.bioFp:active{transform:scale(.96)}.bioFp:focus-visible{outline:2px solid #fff;outline-offset:3px}</style>'+
-    '<div class="bioRow">'+fp+'</div>';
+    '<div class="bioRow">'+lbtn+fp+'</div>';
 }
 /* لوحة أرقام مخصصة لشاشة الدخول بس: بتكتب في خانة الرقم السري، والزرار اللي تحتها بيبدّل بينها وبين كيبورد الجهاز */
 /* نقط بتوضح عدد الأرقام اللي اتكتبت: 4 على الأقل، ولو الباسورد أطول بتزيد */
@@ -4071,7 +4304,7 @@ document.addEventListener('keydown',function(e){
 function loginHTML(){
   if(U.reset)return resetHTML();
   var err=U.loginErr?'<div class="note">'+U.loginErr+'</div>':'';
-  var logo='<div class="fx-login-wm"><svg viewBox="40 50 1540 320" role="img" aria-label="RMY" style="display:block;width:150px;height:auto"><g fill="#A62E52"><path d="M120 70 H475 C535 70 570 105 570 155 C570 205 535 235 475 235 H250 L165 350 H65 L200 180 H465 C480 180 490 170 490 155 C490 140 480 130 465 130 H120 Z"/><path d="M250 252 H420 L590 350 H420 Z"/><path d="M610 70 H700 L820 190 L940 70 H1030 V350 H940 V165 L820 285 L700 165 V350 H610 Z"/><path d="M1050 70 H1160 L1270 165 L1380 70 H1490 L1320 250 V350 H1220 V250 Z"/></g></svg></div><div class="fx-login-sub">SECURE ACCESS · v2.050</div>';
+  var logo=rmyLogoHTML();
   /* الربط بدرايف بقى شرط للدخول (بوابة في render)، فهنا بس نعرض حالة التحميل لو البيانات لسه بتتجاب */
   if(!S.auth){
     var msg=(GD.on&&!GD.ok)?'استنى لحد ما البيانات تتحمّل':'مافيش بيانات على الجهاز حالياً';
@@ -4091,12 +4324,12 @@ function findUserByCode(c){var k=String(c||'').trim().toLowerCase();if(!k)return
 /* آخر ٤ أرقام: أربع خانات صغيرة، الكتابة بتنتقل لوحدها للخانة اللي بعدها، والكرسور بيظهر جواهم بس */
 function lastDigits(){return Array.prototype.map.call(document.querySelectorAll('.rslot'),function(i){return waDigits(i.value).slice(0,1);}).join('');}
 function paintBox(st){
-  var c=st==='ok'?'#2E7D4F':st==='bad'?'#B3263F':'rgba(230,182,192,.28)';
+  var c=st==='ok'?'#2E7D4F':st==='bad'?'#B3263F':'#E9DDD9';
   document.querySelectorAll('.rslot').forEach(function(i){i.style.setProperty('border-color',c,'important');});
 }
 function slotsField(st,val,u){
-  var typed=waDigits(val),c=st==='ok'?'#2E7D4F':st==='bad'?'#B3263F':'rgba(230,182,192,.28)';
-  var slotStyle='width:100%!important;height:46px!important;padding:0!important;margin:0!important;box-sizing:border-box!important;border:1px solid '+c+'!important;border-radius:0!important;background:rgba(255,255,255,.04)!important;color:#FBF6F4!important;text-align:center!important;font-family:"JetBrains Mono",monospace!important;font-size:18px!important;letter-spacing:0!important;box-shadow:none!important;outline:none!important;min-width:0!important;caret-color:#fff;';
+  var typed=waDigits(val),c=st==='ok'?'#2E7D4F':st==='bad'?'#B3263F':'#E9DDD9';
+  var slotStyle='width:100%!important;height:46px!important;padding:0!important;margin:0!important;box-sizing:border-box!important;border:1px solid '+c+'!important;border-radius:0!important;background:#FBF6F4!important;color:#2A2328!important;text-align:center!important;font-family:"JetBrains Mono",monospace!important;font-size:18px!important;letter-spacing:0!important;box-shadow:none!important;outline:none!important;min-width:0!important;caret-color:#2A2328;';
   var slots='';
   for(var i=0;i<4;i++){slots+='<input class="rslot" data-i="'+i+'" data-v="'+(typed.charAt(i)||'')+'" value="'+(typed.charAt(i)||'')+'" inputmode="numeric" autocomplete="off" placeholder="·" aria-label="رقم '+(i+1)+' من آخر ٤" style="'+slotStyle+'">';}
   return '<div class="fld"><label>WHATSAPP · آخر ٤ أرقام</label>'+
@@ -4139,14 +4372,15 @@ window.addEventListener('resize',function(){syncSlots();});
 function rCheckId(){
   var idSec=document.getElementById('rIdSec'),pinSec=document.getElementById('rPinSec');
   if(!idSec||!pinSec||U.rVerified)return;
+  if(rstLockLeft()){paintBox('bad');rstShowLock();return;}
   var code=((document.getElementById('rCode')||{}).value||'').trim();
   var u=code?findUserByCode(code):null;
   var last=lastDigits();
   var waD=u?waDigits(u.wa):'';
   if(!u||u.cardActive===false||!waD||last.length<4){paintBox('');return;}
-  if(waD.slice(-4)!==last){paintBox('bad');return;}
+  if(waD.slice(-4)!==last){paintBox('bad');if(U.rLastTry!==last){U.rLastTry=last;if(rstFail().until)rstShowLock();}return;}
   paintBox('ok');
-  U.rVerified={code:u.code,last:last};
+  U.rVerified={code:u.code,last:last};rstReset();
   rvRun(u);
 }
 /* نافذة التحقق: خطوات بتتعمل واحدة ورا التانية، وبعدها الانتقال لخانات الـ PIN الجديد */
@@ -4215,56 +4449,50 @@ function rField(id,label,attrs,st,val,withMask,mask){
   var pre=withMask?'<span id="rMask" class="ltr" style="position:absolute;inset-inline-end:16px;top:50%;transform:translateY(-50%);font:inherit;letter-spacing:1px;pointer-events:none;display:'+(mask?'inline':'none')+'">'+esc(mask||'')+'</span>':'';
   return '<div class="fld"><label for="'+id+'">'+label+'</label><div style="position:relative">'+'<input id="'+id+'" '+attrs+' value="'+esc(val||'')+'"'+(sty?' style="'+sty+'"':'')+'>'+pre+ic+'</div></div>';
 }
+/* محاولات آخر ٤ أرقام الغلط: بعد ٥ محاولات مختلفة بيتقفل الاسترجاع ٥ دقايق (على الجهاز ده) */
+function rstState(){try{return JSON.parse(localStorage.getItem('rmy-rst-fail')||'null')||{n:0,until:0};}catch(e){return {n:0,until:0};}}
+function rstLockLeft(){var s=rstState();return s.until>Date.now()?s.until-Date.now():0;}
+function rstFail(){
+  var s=rstState(),now=Date.now();
+  if(s.until&&s.until<=now)s={n:0,until:0};
+  var n=(s.n||0)+1,rec=n>=5?{n:0,until:now+300000}:{n:n,until:0};
+  try{localStorage.setItem('rmy-rst-fail',JSON.stringify(rec));}catch(e){}
+  return rec;
+}
+function rstReset(){try{localStorage.removeItem('rmy-rst-fail');}catch(e){}}
+function rstLockText(left){return 'المحاولات الغلط كتير، الاسترجاع مقفول '+Math.ceil(left/60000)+' دقايق. استنى وجرّب تاني';}
+function rstShowLock(){var el=document.getElementById('rErr'),left=rstLockLeft();if(el&&left){el.textContent=rstLockText(left);el.style.display='block';}}
 function resetHTML(){
   if(U.resetDone){
     return '<main class="login" dir="rtl" lang="ar"><div class="lcard">'+
-      '<h2>تم تغيير الـ PIN</h2>'+
-      '<p class="meta">تم تغيير الـ PIN بتاعك بنجاح، ادخل بيه دلوقتي.</p>'+
-      '<button class="btn ghost sm block" data-act="resetBack">رجوع لتسجيل الدخول</button></div></main>';
+      '<p class="meta">تم تغيير الـ PIN</p>'+
+      '<p class="gate-sub">تم تغيير الـ PIN بتاعك بنجاح، ادخل بيه دلوقتي.</p>'+
+      '<button class="btn block" data-act="resetBack">رجوع لتسجيل الدخول</button></div></main>';
   }
   var m=U.rMark||{},v=U.rv||{};
   var vd=!!U.rVerified;
-  var err='<div id="rErr" class="note" style="display:none;margin-bottom:10px"></div>';
+  var left=rstLockLeft();
+  var err='<div id="rErr" class="note"'+(left?'':' style="display:none"')+'>'+(left?rstLockText(left):'')+'</div>';
   setTimeout(syncSlots,0);
   var pinAttrs='type="password" inputmode="numeric" maxlength="6" pattern="[0-9]*" autocomplete="new-password"';
-  return '<main class="login rst" dir="rtl" lang="ar"><style>'+
-    '.login{position:relative;overflow:hidden}.login::before{content:"";position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(rgba(194,85,122,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(194,85,122,.07) 1px,transparent 1px);background-size:34px 34px;-webkit-mask-image:radial-gradient(80% 55% at 50% 20%,#000 30%,transparent 100%);mask-image:radial-gradient(80% 55% at 50% 20%,#000 30%,transparent 100%)}'+
-    '.login.rst{position:fixed!important;inset:0!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch;display:block!important;height:auto!important;min-height:100vh;min-height:100dvh;justify-content:flex-start!important;padding:calc(env(safe-area-inset-top,0px) + 52px) 22px calc(env(safe-area-inset-bottom,0px) + 22px)!important;box-sizing:border-box;background:radial-gradient(120% 60% at 50% 0%,#5C1A32 0%,#3A0E1F 55%,#2A0A16 100%)!important;z-index:300}'+
-    '.login.rst .lcard>*{position:relative;z-index:1}'+
-    '.login.rst .lcard{background:none!important;border:0!important;clip-path:none!important;padding:0!important;max-width:none!important;width:100%!important;gap:18px!important;justify-content:flex-start!important;align-items:stretch!important;text-align:start!important;z-index:1}'+
-    '.login.rst .lcard h2{font-size:24px;margin:0;color:#fff}'+
-    '.login.rst .lcard .meta{font-size:13px!important;margin:8px 0 0!important;line-height:1.6;text-align:start!important}'+
-    '.rfrm{position:relative;padding:18px;border:1px solid rgba(230,182,192,.22);background:linear-gradient(170deg,rgba(92,26,50,.92),rgba(58,14,31,.96));clip-path:polygon(22px 0,100% 0,100% calc(100% - 22px),calc(100% - 22px) 100%,0 100%,0 22px);display:flex;flex-direction:column;gap:16px}'+
-    '#rIdSec,#rPinSec{display:flex;flex-direction:column;gap:16px}'+
-    '.login.rst .fld{gap:6px;width:100%;box-sizing:border-box;align-self:stretch;margin:0}'+
-    '.login.rst .fld label{font-family:Tajawal,sans-serif!important;font-size:14px!important;font-weight:700;margin:0;letter-spacing:.3px;color:#D9829B!important}'+
-    '.login.rst .fld input{height:46px!important;width:100%!important;box-sizing:border-box!important;margin:0!important;border-radius:0!important;font-size:16px}'+
-    '.login.rst .fx-rtop{display:flex;justify-content:space-between;align-items:center;width:100%}'+
-    '.login.rst .fx-back{font-family:Tajawal,sans-serif;font-size:16px;font-weight:700;color:#FBF6F4;background:transparent;border:1px solid rgba(230,182,192,.45);padding:8px 18px;cursor:pointer;clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px)}'+
-    '.login.rst .fx-rtop>span{font-family:"JetBrains Mono",monospace;font-size:12px;letter-spacing:2.5px;color:#D9829B}'+
-    '.login.rst .btn.ghost,.login .btn.ghost{background:transparent!important;border:1px solid rgba(230,182,192,.3)!important;color:#FBF6F4!important;clip-path:none!important}'+
-    '.login.rst .btn{min-height:46px!important;height:46px!important;padding-top:0!important;padding-bottom:0!important;line-height:normal!important;font-size:16px!important;border-radius:0!important}'+
-    '.login.rst .btn.block{height:56px!important;min-height:56px!important;font-size:17px!important;font-weight:800}'+
-    '.login.rst .btn.ghost.block{color:#FBF6F4!important;font-size:16px!important}'+
-    '.login.rst .btn+.btn{margin-top:10px!important}'+
-    '.login.rst .lcard .note{font-size:12px;padding:6px 10px!important;margin:0!important}'+
-    '.rslot::placeholder{color:rgba(251,246,244,.4);opacity:1}'+
-    '</style><div class="lcard"><div class="fx-rtop"><button class="fx-back" data-act="resetBack" aria-label="رجوع">رجوع</button><span>RESET // PIN</span></div>'+
-    '<div><h2>إعادة تعيين الـ PIN</h2>'+
-    '<p class="meta">اكتب الكود بتاعك، وآخر ٤ أرقام من رقم الواتساب المسجل عندنا، والـ PIN الجديد.</p></div>'+
+  return '<main class="login" dir="rtl" lang="ar"><div class="lcard">'+
+    '<div class="fx-rtop"><button class="fx-back" data-act="resetBack" aria-label="رجوع">رجوع</button><span>RESET // PIN</span></div>'+
+    '<p class="meta">إعادة تعيين الـ PIN</p>'+
+    '<p class="gate-sub">اكتب الكود بتاعك، وآخر ٤ أرقام من رقم الواتساب المسجل عندنا، والـ PIN الجديد.</p>'+
     err+
     '<div class="rfrm">'+
-    '<div id="rIdSec" style="display:'+(vd?'none':'flex')+'">'+
+    '<div id="rIdSec" style="display:'+(vd?'none':'flex')+';flex-direction:column;gap:14px">'+
     rField('rCode','CODE · الكود بتاعك','autocomplete="off" placeholder="RMY-0000"',m.code,v.code,false,'')+
     slotsField(m.last,v.last,findUserByCode(v.code))+
     '</div>'+
-    '<div id="rPinSec" style="display:'+(vd?'flex':'none')+'">'+
+    '<div id="rPinSec" style="display:'+(vd?'flex':'none')+';flex-direction:column;gap:14px">'+
     rField('rPw','NEW PIN · الـ PIN الجديد',pinAttrs,m.pw,v.pw,false,'')+
     rField('rPw2','CONFIRM · تأكيد الـ PIN',pinAttrs,m.pw2,v.pw2,false,'')+
     '</div></div>'+
     '<div id="rPinBtn" style="display:'+(vd?'block':'none')+'"><button class="btn block" data-act="resetSend">تغيير الـ PIN</button></div>'+
-    '<button class="btn ghost sm block" data-act="resetBack" style="margin-top:0">رجوع لتسجيل الدخول</button>'+
-    '<p style="margin:6px 0 0;text-align:center;text-align-last:center;font-family:Tajawal,sans-serif;font-size:14px;line-height:1.6;color:rgba(251,246,244,.72)">الطلب بيتراجع من المسئول لو الكود مش صح</p></div></main>';
+    '<button class="btn ghost sm block" data-act="resetBack">رجوع لتسجيل الدخول</button>'+
+    '<p class="gate-sub">الطلب بيتراجع من المسئول لو الكود مش صح</p>'+
+    '</div></div></main>';
 }
 /* ---------- FX: حركة الدخول، عدّاد الأرقام، إضاءة المؤشر ---------- */
 var FX=(function(){
@@ -4483,318 +4711,23 @@ function flushPendingRender(){
 }
 document.addEventListener('focusout',function(){setTimeout(flushPendingRender,400);},true);
 /* بوابة الربط: مفيش دخول للتطبيق من غير ربط جوجل درايف، لأن البيانات كلها بتتحفظ عليه */
+/* بوابة الدخول الأولى: قبل أي شاشة تانية، تسجيل الدخول بحساب جوجل (درايف) */
+function rmyLogoHTML(){return '<div class="fx-login-wm"><svg viewBox="40 50 1540 320" role="img" aria-label="RMY" style="display:block;width:150px;height:auto"><g fill="#A62E52"><path d="M120 70 H475 C535 70 570 105 570 155 C570 205 535 235 475 235 H250 L165 350 H65 L200 180 H465 C480 180 490 170 490 155 C490 140 480 130 465 130 H120 Z"/><path d="M250 252 H420 L590 350 H420 Z"/><path d="M610 70 H700 L820 190 L940 70 H1030 V350 H940 V165 L820 285 L700 165 V350 H610 Z"/><path d="M1050 70 H1160 L1270 165 L1380 70 H1490 L1320 250 V350 H1220 V250 Z"/></g></svg></div><div class="fx-login-sub">SECURE ACCESS · v2.050</div>';}
 function linkGateRender(){
   gdLoadGis();
   var app=document.getElementById('app');if(!app)return;
-  if(app.querySelector('.wl3d-host'))return;
-  app.innerHTML=welcomeHTML();
-  mountWelcome3D(app.querySelector('.wl3d-host'));
+  var sig=(GD.tc?'t':'w')+(GD.err?'e':'');
+  if(app.dataset.gate!==sig||!app.querySelector('.gate-card')){app.dataset.gate=sig;app.innerHTML=gateHTML();}
 }
-/* صفحة الترحيب قبل الربط: خلفية متحركة ودوائر وجزيئات، وزرار "ابدأ" بيعمل نفس ربط جوجل درايف */
-function welcomeHTML(){
-  return '<div class="wl3d-host" style="position:fixed;inset:0;z-index:60"></div>';
-}
-/* ===== شاشة الترحيب (3D) ===== */
-var WL3D_CSS="\n  :host{\n    --ink:#ffffff;\n    --ink-2:rgba(255,255,255,.86);\n    --ink-3:rgba(255,255,255,.55);\n    --gold:#E2B6C0;\n    --gold-2:#A8702A;\n    --glass-line:rgba(255,255,255,.28);\n  }\n  *{box-sizing:border-box}\n  html,body{height:100%;margin:0}\n  body{\n    font-family:Cairo,Tajawal,\"IBM Plex Sans Arabic\",system-ui,sans-serif;\n    color:var(--ink);\n    background:#3A0E1F;\n    min-height:100vh;\n    overflow:hidden;\n    -webkit-font-smoothing:antialiased;\n  }\n\n  /* ---------- background stage ---------- */\n  .stage{\n    position:fixed;inset:0;z-index:0;overflow:hidden;\n    background:radial-gradient(60% 50% at 50% 35%,#5C1A32 0%,#3A0E1F 70%);\n  }\n  #scene{\n    position:absolute;inset:0;width:100%;height:100%;display:block;\n    -webkit-mask-image:linear-gradient(180deg,#000 68%,transparent 100%);\n            mask-image:linear-gradient(180deg,#000 68%,transparent 100%);\n  }\n  .stage video{\n    position:absolute;inset:0;width:100%;height:100%;\n    object-fit:cover;display:none;\n  }\n  .has-video .stage video{display:block}\n  .has-video #scene,.no-3d #scene{display:none}\n\n  /* readability overlay */\n  .shade{\n    position:absolute;inset:0;pointer-events:none;z-index:1;\n    background:\n      linear-gradient(180deg,rgba(0,0,0,.45) 0%,rgba(0,0,0,0) 28%,rgba(58,14,31,.35) 50%,rgba(58,14,31,.93) 100%),\n      radial-gradient(80% 60% at 50% 40%,transparent 45%,rgba(0,0,0,.5) 100%);\n  }\n\n  /* ---------- foreground ---------- */\n  .wrap{\n    position:relative;z-index:2;\n    min-height:100vh;\n    display:flex;flex-direction:column;\n    padding:26px 24px 30px;\n    max-width:960px;margin:0 auto;\n  }\n  header{\n    display:flex;align-items:center;justify-content:space-between;\n    font-family:monospace;font-size:12px;letter-spacing:2.4px;color:var(--ink-3);\n    animation:up .9s ease both;\n  }\n  .brand{display:flex;align-items:center;gap:10px;color:var(--ink-2)}\n  .mono{\n    width:32px;height:32px;border-radius:10px;\n    display:grid;place-items:center;\n    background:linear-gradient(135deg,#B8355C,#A62E52);\n    color:#FFFFFF;font-weight:800;font-size:14px;letter-spacing:0;\n    font-family:Cairo,sans-serif;\n    box-shadow:0 6px 18px rgba(224,169,79,.35);\n  }\n\n  main{\n    flex:1;transform:translateY(clamp(0px,5vh,48px));\n    display:flex;flex-direction:column;justify-content:flex-end;align-items:center;\n    text-align:center;\n    padding-bottom:20px;\n  }\n  .eyebrow{\n    font-family:monospace;font-size:12px;letter-spacing:3px;color:var(--gold);\n    margin-bottom:12px;\n    animation:up .9s .1s ease both;\n  }\n  h1{\n    margin:0 0 14px;\n    font-size:52px;line-height:1.2;font-weight:800;\n    text-shadow:0 4px 30px rgba(0,0,0,.45);\n    animation:up .9s .2s ease both;\n  }\n  .lead{\n    margin:0 auto 32px;max-width:560px;\n    font-size:17px;line-height:1.9;color:var(--ink-2);\n    text-shadow:0 2px 16px rgba(0,0,0,.5);\n    animation:up .9s .3s ease both;\n  }\n\n  .btn{\n    position:relative;overflow:hidden;\n    min-width:260px;height:58px;padding:0 40px;\n    border-radius:18px;border:1px solid var(--glass-line);\n    background:linear-gradient(135deg,#B8355C,#A62E52);\n    color:#FFFFFF;\n    font:inherit;font-size:19px;font-weight:800;cursor:pointer;\n    display:inline-flex;align-items:center;justify-content:center;gap:12px;\n    box-shadow:0 16px 40px rgba(224,169,79,.35),inset 0 1px 0 rgba(255,255,255,.4);\n    transition:transform .15s ease,box-shadow .25s ease,filter .25s ease;\n    animation:up .9s .4s ease both;\n  }\n  .btn::after{\n    content:\"\";position:absolute;top:0;bottom:0;width:40%;right:-60%;\n    background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);\n    animation:shine 3.8s ease-in-out infinite;\n  }\n  .btn svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}\n  .btn:hover{filter:brightness(1.05);box-shadow:0 20px 48px rgba(224,169,79,.5),inset 0 1px 0 rgba(255,255,255,.4)}\n  .btn:active{transform:scale(.98)}\n  .btn:focus-visible{outline:2px solid #fff;outline-offset:4px}\n\n  .assure{\n    margin-top:18px;\n    display:flex;align-items:center;gap:8px;\n    font-size:13px;color:var(--ink-3);\n    animation:up .9s .5s ease both;\n  }\n  .assure svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}\n\n  footer{\n    margin-top:26px;\n    display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;\n    font-family:monospace;font-size:11px;letter-spacing:1.4px;color:var(--ink-3);\n    animation:up .9s .6s ease both;\n  }\n\n  @keyframes up{\n    from{opacity:0;transform:translateY(16px)}\n    to{opacity:1;transform:none}\n  }\n  @keyframes shine{0%{right:-60%}60%,100%{right:120%}}\n\n  @media (max-width:720px){\n    h1{font-size:36px}\n    .lead{font-size:15px}\n    .btn{width:100%;min-width:0}\n    main{padding-bottom:6px}\n  }\n\n  @media (prefers-reduced-motion:reduce){\n    *,*::before,*::after{animation:none!important;transition:none!important}\n  }\n\n:host{display:block;position:fixed;inset:0;color:#fff}\nh1{color:#fff}\n";
-var WL3D_HTML="<div class=\"stage\" aria-hidden=\"true\"><canvas id=\"scene\"></canvas></div>\n<div class=\"shade\" aria-hidden=\"true\"></div>\n<div class=\"wrap\">\n  <header>\n    <div class=\"brand\"><span class=\"mono\">R</span><span>RMY · PRODUCTION SUITE</span></div>\n    <span>v2.062</span>\n  </header>\n  <main>\n    <h1>أهلاً بيك في خط الإنتاج</h1>\n    <p class=\"lead\">منصة واحدة لإدارة الأوردرات والتحضير والمخزون والإنتاج، وكل تعديل بيتحفظ تلقائياً على حساب Google Drive بتاعك.</p>\n    <button class=\"btn\" type=\"button\" data-act=\"gdConnect\">\n      <span>ابدأ</span>\n      <svg viewBox=\"0 0 24 24\"><path d=\"M5 12h14M13 6l6 6-6 6\"/></svg>\n    </button>\n    <div class=\"assure\">\n      <svg viewBox=\"0 0 24 24\"><rect x=\"4\" y=\"11\" width=\"16\" height=\"10\" rx=\"2\"/><path d=\"M8 11V7a4 4 0 0 1 8 0v4\"/></svg>\n      <span>اتصال آمن عن طريق حساب جوجل بتاعك</span>\n    </div>\n  </main>\n</div>";
-/* الشاشة بتتركب جوه Shadow DOM عشان ستايلها ما يتعارضش مع التطبيق */
-function mountWelcome3D(host){
-  var root=host.attachShadow({mode:'open'});
-  root.innerHTML='<style>'+WL3D_CSS+'</style>'+WL3D_HTML;
-  var btn=root.querySelector('.btn');
-  if(btn)btn.addEventListener('click',function(){ACT.gdConnect();});
-  startWelcome3D(root);
-}
-function startWelcome3D(root){
-
-  var THREE = window.THREE;
-  if (!THREE) return;
-
-  var canvas = root.getElementById('scene');
-  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-  var renderer;
-  try { renderer = new THREE.WebGLRenderer({canvas: canvas, antialias: true, alpha: true}); }
-  catch (e) { return; }
-
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-  renderer.outputEncoding = THREE.sRGBEncoding;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.1;
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-
-  var scene = new THREE.Scene();
-  scene.fog = new THREE.Fog(0x0b1035, 12, 28);
-
-  var camera = new THREE.PerspectiveCamera(36, 1, 0.1, 100);
-  var TARGET = new THREE.Vector3(0.4, 1.7, 0);
-
-  /* ---------- helpers ---------- */
-  function std(color, rough, o){
-    return new THREE.MeshStandardMaterial(Object.assign({color: color, roughness: rough, metalness: 0}, o || {}));
-  }
-  function phys(color, rough, cc, o){
-    return new THREE.MeshPhysicalMaterial(Object.assign({color: color, roughness: rough, clearcoat: cc || 0, clearcoatRoughness: 0.15}, o || {}));
-  }
-  function sh(m){ m.castShadow = true; m.receiveShadow = true; return m; }
-  function mesh(geo, mat, x, y, z){
-    var m = sh(new THREE.Mesh(geo, mat));
-    m.position.set(x || 0, y || 0, z || 0);
-    return m;
-  }
-  function canvasTex(draw, w, h){
-    var c = document.createElement('canvas'); c.width = w; c.height = h;
-    draw(c.getContext('2d'), w, h);
-    var t = new THREE.CanvasTexture(c);
-    t.wrapS = t.wrapT = THREE.RepeatWrapping;
-    t.encoding = THREE.sRGBEncoding;
-    return t;
-  }
-
-  /* ---------- room ---------- */
-  var tiles = canvasTex(function(g, w, h){
-    g.fillStyle = '#5C1A32'; g.fillRect(0, 0, w, h);
-    g.strokeStyle = 'rgba(230,182,192,0.12)'; g.lineWidth = 3;
-    g.beginPath(); g.moveTo(0, 0); g.lineTo(w, 0); g.lineTo(w, h); g.lineTo(0, h); g.closePath(); g.stroke();
-    g.beginPath(); g.moveTo(0, h / 2); g.lineTo(w, h / 2); g.stroke();
-    g.beginPath(); g.moveTo(w / 2, 0); g.lineTo(w / 2, h / 2); g.stroke();
-    g.beginPath(); g.moveTo(0, h / 2); g.lineTo(0, h); g.stroke();
-  }, 256, 256);
-  tiles.repeat.set(14, 6);
-
-  var backWall = new THREE.Mesh(new THREE.PlaneGeometry(40, 18), std(0xffffff, 0.95, {map: tiles}));
-  backWall.position.set(0, 4, -2.6);
-  backWall.receiveShadow = true;
-  scene.add(backWall);
-
-  // counter: cabinet + marble top (front edge at z ≈ 1.1, back edge at z ≈ -0.9)
-  scene.add(mesh(new THREE.BoxGeometry(14, 2.6, 2.0), std(0x3A0E1F, 0.6), 0, -1.42, 0.1));
-  scene.add(mesh(new THREE.BoxGeometry(14, 0.12, 2.1), phys(0xF4EDE7, 0.22, 0.6), 0, -0.06, 0.1));
-
-  // back shelf with jars
-  scene.add(mesh(new THREE.BoxGeometry(3.6, 0.1, 0.6), std(0x6E1832, 0.5), 2.2, 3.1, -2.8));
-  var jarColors = [0xf49ab4, 0xE2B6C0, 0xF3B9C6, 0xE2B6C0];
-  for (var j = 0; j < jarColors.length; j++){
-    scene.add(mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.55, 32),
-      phys(jarColors[j], 0.1, 0.5, {transparent: true, opacity: 0.7}),
-      0.8 + j * 0.9, 3.4, -2.8));
-  }
-
-  /* ---------- rolling trolley with baking trays (behind the counter) ---------- */
-  var trolley = new THREE.Group();
-  trolley.position.set(-2.0, 0, -1.8);
-  scene.add(trolley);
-
-  var chrome = std(0xE9DDD9, 0.3, {metalness: 0.9});
-  var tray   = phys(0xE9DDD9, 0.3, 0.4, {metalness: 0.7});
-  var trayRim= std(0x8E7C83, 0.4, {metalness: 0.8});
-
-  var TW = 1.5, TD = 0.95;
-  [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function(c){
-    trolley.add(mesh(new THREE.CylinderGeometry(0.03, 0.03, 3.6, 12), chrome, c[0] * TW / 2, 1.2, c[1] * TD / 2));
-    // caster wheel
-    var wheel = mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.06, 20), std(0x2A2328, 0.6), c[0] * TW / 2, -2.6, c[1] * TD / 2);
-    wheel.rotation.z = Math.PI / 2;
-    trolley.add(wheel);
-  });
-
-  var shelfYs = [0.25, 1.15, 2.05, 2.95];
-  shelfYs.forEach(function(y, idx){
-    // wire shelf
-    trolley.add(mesh(new THREE.BoxGeometry(TW, 0.04, TD), chrome, 0, y, 0));
-    // baking trays on each shelf, slightly offset so they look stacked, not identical
-    var count = idx === 3 ? 1 : 2;
-    for (var t = 0; t < count; t++){
-      var tx = count === 1 ? 0 : (t === 0 ? -0.12 : 0.1);
-      var tz = (idx % 2 ? 0.05 : -0.04) * (t ? -1 : 1);
-      var trayMesh = mesh(new THREE.BoxGeometry(TW - 0.3, 0.035, TD - 0.22), tray, tx, y + 0.05, tz);
-      trolley.add(trayMesh);
-      // raised rim on the front edge of the tray
-      trolley.add(mesh(new THREE.BoxGeometry(TW - 0.3, 0.07, 0.025), trayRim, tx, y + 0.08, tz + (TD - 0.22) / 2));
-    }
-  });
-
-  // one tray leaning against the trolley side
-  var leaning = mesh(new THREE.BoxGeometry(TW - 0.3, 0.035, TD - 0.22), tray, 0.9, 1.2, -0.6);
-  leaning.rotation.set(0, 0, -0.9);
-  trolley.add(leaning);
-
-  /* ---------- lights ---------- */
-  scene.add(new THREE.AmbientLight(0x6E1832, 0.7));
-
-  var key = new THREE.DirectionalLight(0xF3D9C6, 1.1);
-  key.position.set(-3, 9, 6);
-  key.castShadow = true;
-  key.shadow.mapSize.set(2048, 2048);
-  key.shadow.camera.left = -7; key.shadow.camera.right = 7;
-  key.shadow.camera.top = 7;   key.shadow.camera.bottom = -7;
-  key.shadow.camera.near = 1;  key.shadow.camera.far = 25;
-  key.shadow.bias = -0.0008;
-  key.target.position.set(0, 1, 0);
-  scene.add(key); scene.add(key.target);
-
-  var rim = new THREE.PointLight(0xD9829B, 1.2, 16, 2);
-  rim.position.set(-5, 3, 2);
-  scene.add(rim);
-
-  var lampL = new THREE.PointLight(0xF3D9C6, 6, 14, 2); lampL.position.set(-0.3, 4.2, -0.1);
-  var lampR = new THREE.PointLight(0xF3D9C6, 6, 14, 2); lampR.position.set(1.9, 4.2, -0.1);
-  scene.add(lampL); scene.add(lampR);
-
-  function pendant(x){
-    var g = new THREE.Group();
-    g.add(mesh(new THREE.CylinderGeometry(0.012, 0.012, 1.9, 8), std(0x6E1832, 0.5), x, 5.85, -0.1));
-    g.add(mesh(new THREE.ConeGeometry(0.5, 0.42, 40, 1, true), std(0x5C1A32, 0.5, {side: THREE.DoubleSide}), x, 4.7, -0.1));
-    var bulb = new THREE.Mesh(new THREE.SphereGeometry(0.14, 24, 20),
-      new THREE.MeshStandardMaterial({color: 0xFBF1E4, emissive: 0xF3D9C6, emissiveIntensity: 1.6}));
-    bulb.position.set(x, 4.4, -0.1);
-    g.add(bulb);
-    scene.add(g);
-  }
-  pendant(-0.3);
-  pendant(1.9);
-
-  /* ---------- bowl, cream and whisk ---------- */
-  var bowlPos = new THREE.Vector3(-0.3, 0, -0.1);
-  var bowlMat = phys(0xf3b9c6, 0.25, 0.8, {side: THREE.DoubleSide});
-  var bowlProfile = [
-    new THREE.Vector2(0.001, 0.02), new THREE.Vector2(0.4, 0.04),
-    new THREE.Vector2(0.7, 0.3),    new THREE.Vector2(0.88, 0.7),
-    new THREE.Vector2(0.94, 1.0)
-  ];
-  var bowl = sh(new THREE.Mesh(new THREE.LatheGeometry(bowlProfile, 64), bowlMat));
-  bowl.position.copy(bowlPos);
-  scene.add(bowl);
-
-  var creamBase = new THREE.Mesh(new THREE.CircleGeometry(0.8, 48), std(0xFBF6F4, 0.9));
-  creamBase.rotation.x = -Math.PI / 2;
-  creamBase.position.set(bowlPos.x, 0.78, bowlPos.z);
-  scene.add(creamBase);
-
-  var creamMat = phys(0xffffff, 0.6, 0.1);
-  var peaks = [];
-  for (var i = 0; i < 14; i++){
-    var a = (i / 14) * Math.PI * 2;
-    var r = 0.42 + (i % 2) * 0.16;
-    var pk = sh(new THREE.Mesh(new THREE.SphereGeometry(0.13 + (i % 3) * 0.02, 20, 16), creamMat));
-    pk.position.set(bowlPos.x + Math.cos(a) * r, 0.86, bowlPos.z + Math.sin(a) * r);
-    pk.userData.phase = i * 0.7;
-    scene.add(pk);
-    peaks.push(pk);
-  }
-
-  // whisk: wire loops around a vertical axis, spinning in the cream
-  var whisk = new THREE.Group();
-  whisk.position.set(bowlPos.x, 0.95, bowlPos.z);
-  scene.add(whisk);
-  var wireMat = std(0xE9DDD9, 0.2, {metalness: 0.9});
-  for (var w = 0; w < 3; w++){
-    var wireLoop = sh(new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.008, 8, 48), wireMat));
-    wireLoop.scale.set(1, 1.7, 1);
-    wireLoop.rotation.y = w * Math.PI / 3;
-    whisk.add(wireLoop);
-  }
-  whisk.add(mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.5, 16), std(0xE9C8B8, 0.5), 0, 0.42, 0));
-
-  /* ---------- cupcakes and sweets on the counter ---------- */
-  var frostPts = [[0.001,0],[0.2,0],[0.27,0.1],[0.3,0.2],[0.26,0.3],[0.17,0.4],[0.01,0.46]]
-    .map(function(p){ return new THREE.Vector2(p[0], p[1]); });
-
-  function cupcake(x, z, liner, frost, cherry){
-    var g = new THREE.Group();
-    g.position.set(x, 0, z);
-    g.add(mesh(new THREE.CylinderGeometry(0.2, 0.14, 0.3, 40), std(liner, 0.7), 0, 0.15, 0));
-    g.add(mesh(new THREE.LatheGeometry(frostPts, 48), phys(frost, 0.45, 0.3), 0, 0.28, 0));
-    g.add(mesh(new THREE.SphereGeometry(0.06, 24, 20), phys(cherry, 0.2, 0.8), 0, 0.76, 0));
-    scene.add(g);
-  }
-  cupcake(1.0, 0.5, 0xf49ab4, 0xFBF6F4, 0xe0304e);
-  cupcake(1.6, -0.1, 0xE2B6C0, 0xFBF6F4, 0xE2B6C0);
-  cupcake(2.3, 0.5, 0xF3B9C6, 0xFBF6F4, 0xe0304e);
-
-  // sweets tray on the right
-  scene.add(mesh(new THREE.CylinderGeometry(0.6, 0.6, 0.04, 48), std(0xE9DDD9, 0.3, {metalness: 0.8}), 3.2, 0.02, 0.2));
-  var gold = phys(0xD9A074, 0.3, 0.6);
-  [[-0.25, 0.1], [0.05, 0.25], [0.25, 0.05]].forEach(function(p){
-    scene.add(mesh(new THREE.SphereGeometry(0.1, 24, 20), gold, 3.2 + p[0], 0.12, 0.2 + p[1]));
-  });
-  scene.add(mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.06, 32), phys(0xF3B9C6, 0.3, 0.5), 3.4, 0.1, -0.2));
-  scene.add(mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.06, 32), phys(0xf49ab4, 0.3, 0.5), 3.1, 0.1, -0.25));
-
-  /* ---------- floating flour / sugar sparkles ---------- */
-  var n = 90, pos = new Float32Array(n * 3);
-  for (var k = 0; k < n; k++){
-    pos[k * 3]     = -4 + Math.random() * 8;
-    pos[k * 3 + 1] = 0.5 + Math.random() * 5;
-    pos[k * 3 + 2] = -1 + Math.random() * 3;
-  }
-  var spGeo = new THREE.BufferGeometry();
-  spGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  var sparks = new THREE.Points(spGeo, new THREE.PointsMaterial({
-    color: 0xFBF1E4, size: 0.07, transparent: true, opacity: 0.85,
-    blending: THREE.AdditiveBlending, depthWrite: false
-  }));
-  scene.add(sparks);
-
-  /* ---------- camera, resize, animation ---------- */
-  var mx = 0, camX = 0;
-  function onMove(e){ mx = (e.clientX / window.innerWidth - 0.5) * 2; }
-  window.addEventListener('pointermove', onMove);
-
-  function resize(){
-    var wd = window.innerWidth, ht = window.innerHeight;
-    renderer.setSize(wd, ht, false);
-    camera.aspect = wd / ht;
-    camera.userData.dist = Math.max(10, 10.5 / camera.aspect);
-    camera.updateProjectionMatrix();
-    if (reduce) render(0);
-  }
-  window.addEventListener('resize', resize);
-
-  function render(t){
-    var s = t * 0.001;
-
-    // whisk spins and wobbles in the cream
-    whisk.rotation.y = s * 6;
-    whisk.rotation.z = Math.sin(s * 3) * 0.12;
-
-    // cream peaks pulse as they are whipped
-    for (var p = 0; p < peaks.length; p++){
-      var sc = 1 + 0.12 * Math.sin(s * 2 + peaks[p].userData.phase);
-      peaks[p].scale.set(1, sc, 1);
-    }
-
-    // pendant lamps flicker
-    lampL.intensity = 6 + Math.sin(s * 1.3) * 0.3;
-    lampR.intensity = 6 + Math.sin(s * 1.1 + 1) * 0.3;
-
-    // sparkles drift
-    sparks.rotation.y = s * 0.03;
-
-    // camera parallax
-    camX += (mx * 0.35 - camX) * 0.04;
-    var d = camera.userData.dist || 10;
-    camera.position.set(TARGET.x + camX, 2.4, d);
-    camera.lookAt(TARGET);
-
-    renderer.render(scene, camera);
-  }
-
-  function loop(t){
-    if(!root.host || !root.host.isConnected){
-      window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('resize', resize);
-      renderer.dispose();
-      return;
-    }
-    render(t);
-    requestAnimationFrame(loop);
-  }
-
-  resize();
-  if (reduce) { render(0); }
-  else { requestAnimationFrame(loop); }
+function gateHTML(){
+  var btn='<button class="btn block gsign" data-act="gdConnect" aria-label="تسجيل الدخول بـ Google"><svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span>تسجيل الدخول بـ Google</span></button>';
+  return '<main class="login gate-card" dir="rtl" lang="ar"><div class="lcard">'+rmyLogoHTML()+
+    '<p class="meta">تسجيل الدخول بحساب Google</p>'+
+    '<p class="gate-sub">لازم تسجّل الدخول بحساب Google عشان تكمل.</p>'+
+    (GD.err?'<div class="note">الربط ما اتعملش، جرّب تاني</div>':'')+
+    (GD.tc?'':'<p class="gate-sub">جاري تجهيز خدمة جوجل…</p>')+
+    btn+
+    '<div class="fx-login-foot">ENCRYPTED · SYNCED TO DRIVE</div></div></main>';
 }
 
 function render(){
@@ -4816,6 +4749,7 @@ function render(){
   if(!authed()&&!U.updChecked){U.updChecked=true;updCheck();}
   if(!authed()){document.getElementById('app').innerHTML=loginHTML()+updOverlay()+(bioSupported()&&!localStorage.getItem(BIO_KEY)?'<div style="text-align:center;margin-top:12px"><button class="btn ghost sm" data-act="bioEnableAct">فعّل فتح التطبيق بالبصمة على الجهاز ده</button></div>':'');FX.after({key:'login',hadSheet:false});return;}
   if(U.bioPrompt){document.getElementById('app').innerHTML=bioPromptHTML();return;}
+  lkSettle();
   if(limited()){
     var lv=onLeaveToday();
     if(lv!==false){if(lv===true)ensureOpenSeen();document.getElementById('app').innerHTML=restHTML(lv!==true,lv===true);U.restShown=true;return;}
@@ -7078,7 +7012,7 @@ var ACT={ trkOk:function(d){
   exportBackup:function(){exportBackup();return false;},
   importBackup:function(){importBackup();return false;},
   cardOffClose:function(){U.cardOffPop=false;render();return false;},
-  logout:function(){try{localStorage.removeItem(AUTH_KEY);}catch(e){}lockSettings();U.view='home';U.loginErr=null;render();return false;},
+  logout:function(){lkLeave();try{localStorage.removeItem(AUTH_KEY);}catch(e){}lockSettings();U.view='home';U.loginErr=null;render();return false;},
   tab:function(d){go(d.v);},
   goStock:function(){U.filter='low';go('stock');},
   filter:function(d){U.filter=d.v;},
