@@ -4219,7 +4219,7 @@ function loginBtnsHTML(){
   var fp='<button class="bioFp" data-act="bioGo" aria-label="الدخول بالبصمة" title="الدخول بالبصمة"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/><path d="M2 12a10 10 0 0 1 18-6"/><path d="M2 16h.01"/><path d="M21.8 16c.2-2 .131-5.354 0-6"/><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/><path d="M8.65 22c.21-.66.45-1.32.57-2"/><path d="M9 6.8a6 6 0 0 1 9 5.2v2"/></svg><span>الدخول بالبصمة</span></button>';
   var lbtn=U.lbusy?'<button class="btn block" data-act="login" disabled>جاري الدخول...</button>':'<button class="btn block" data-act="login">دخول</button>';
   return '<style>.bioRow{display:flex;gap:10px;align-items:center;width:100%}.bioRow .bioFp{flex:0 0 56px;width:56px;max-width:56px;height:56px}'+
-    '.bioFp{flex:0 0 auto;width:100%;height:56px;border:0;border-radius:0;padding:0;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;color:#3A0E1F;font:800 16px/1 Cairo,system-ui,sans-serif;background:linear-gradient(120deg,#F8E9EE 0%,#B8355C 100%);clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px);transition:transform .15s ease}.bioFp:active{transform:scale(.96)}.bioFp:focus-visible{outline:2px solid #fff;outline-offset:3px}</style>'+
+    '.bioFp{flex:0 0 auto;width:100%;height:56px;border:0;border-radius:0;padding:0;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;color:#A62E52;font:800 16px/1 Cairo,system-ui,sans-serif;background:#fff;border:1.5px solid #E7C3CF;box-sizing:border-box;transition:transform .15s ease}.bioFp:active{transform:scale(.96)}.bioFp:focus-visible{outline:2px solid #fff;outline-offset:3px}</style>'+
     '<div class="bioRow">'+lbtn+fp+'</div>';
 }
 /* لوحة أرقام مخصصة لشاشة الدخول بس: بتكتب في خانة الرقم السري، والزرار اللي تحتها بيبدّل بينها وبين كيبورد الجهاز */
@@ -4231,31 +4231,31 @@ function lvRun(fn){
   var ov=document.createElement('div');ov.id='lvOv';
   var CHK='<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
   ov.innerHTML='<style>'+
-    '#lvOv{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(120% 70% at 50% 20%,rgba(110,24,50,.55),rgba(3,4,15,.94));backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);animation:lvIn .3s ease both;font-family:Cairo,system-ui,sans-serif;color:#FBF6F4;direction:rtl;overflow:hidden}'+
+    '#lvOv{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(120% 70% at 50% 20%,rgba(166,46,82,.12),rgba(244,237,231,.97));backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);animation:lvIn .3s ease both;font-family:Cairo,system-ui,sans-serif;color:#2A2328;direction:rtl;overflow:hidden}'+
     '#lvOv::before{content:"";position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(rgba(217,130,155,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(217,130,155,.06) 1px,transparent 1px);background-size:30px 30px;animation:lvGrid 14s linear infinite}'+
     '.lv-frame{position:relative;width:min(92vw,350px);padding:1px;background:linear-gradient(160deg,#D9829B 0%,#8E2446 40%,#F8E9EE 100%);clip-path:polygon(28px 0,100% 0,100% calc(100% - 28px),calc(100% - 28px) 100%,0 100%,0 28px);animation:lvUp .45s cubic-bezier(.2,.8,.2,1) both}'+
-    '.lv-card{padding:22px 22px 20px;background:linear-gradient(170deg,#5C1A32 0%,#3A0E1F 70%,#3A0E1F 100%);clip-path:polygon(27px 0,100% 0,100% calc(100% - 27px),calc(100% - 27px) 100%,0 100%,0 27px);display:flex;flex-direction:column;gap:14px}'+
+    '.lv-card{padding:22px 22px 20px;background:#fff;clip-path:polygon(27px 0,100% 0,100% calc(100% - 27px),calc(100% - 27px) 100%,0 100%,0 27px);display:flex;flex-direction:column;gap:14px}'+
     '.lv-top{display:flex;justify-content:space-between;align-items:center}'+
-    '.lv-tag{font-family:var(--mono,monospace);font-size:10px;letter-spacing:2px;color:#F8E9EE;border:1px solid rgba(246,231,176,.6);padding:4px 8px}'+
+    '.lv-tag{font-family:var(--mono,monospace);font-size:10px;letter-spacing:2px;color:#A62E52;border:1px solid rgba(166,46,82,.4);padding:4px 8px}'+
     '.lv-kick{font-family:var(--mono,monospace);font-size:10px;letter-spacing:2.5px;color:#D9829B}'+
     '.lv-h{font-size:26px;font-weight:800;color:#fff;line-height:1.3;text-shadow:0 0 18px rgba(217,130,155,.5)}'+
-    '.lv-sub{font-size:14px;line-height:1.6;color:#E2B6C0;margin-top:4px}'+
+    '.lv-sub{font-size:14px;line-height:1.6;color:#8E7C83;margin-top:4px}'+
     '.lv-list{display:flex;flex-direction:column;margin-top:4px}'+
     '.lv-step{display:flex;align-items:center;gap:14px;padding:14px 0;border-top:1px solid rgba(217,130,155,.18);opacity:.4;transition:opacity .35s ease}'+
     '.lv-step:first-child{border-top:0}'+
     '.lv-step.spin,.lv-step.done{opacity:1}'+
     '.lv-body{flex:1;min-width:0;text-align:right}'+
     '.lv-body em{display:block;font-style:normal;font-family:var(--mono,monospace);font-size:10px;letter-spacing:2px;color:#D9829B}'+
-    '.lv-body b{display:block;font-size:17px;font-weight:800;color:#fff;margin-top:2px}'+
+    '.lv-body b{display:block;font-size:17px;font-weight:800;color:#3B1A26;margin-top:2px}'+
     '.lv-body small{display:block;font-size:12px;color:#D9829B;margin-top:2px}'+
-    '.lv-step.done .lv-body small{color:#F8E9EE}'+
+    '.lv-step.done .lv-body small{color:#5C4A50}'+
     '.lv-ico{position:relative;flex:0 0 38px;height:38px;display:grid;place-items:center;border:1px solid rgba(217,130,155,.4);clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);transition:border-color .3s,background .3s,box-shadow .3s}'+
-    '.lv-ico svg{width:18px;height:18px;stroke:#F8E9EE;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;display:none}'+
+    '.lv-ico svg{width:18px;height:18px;stroke:#A62E52;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;display:none}'+
     '.lv-step.spin .lv-ico::after{content:"";position:absolute;inset:8px;border:2px solid rgba(217,130,155,.25);border-top-color:#D9829B;border-radius:50%;animation:lvSpin .8s linear infinite}'+
-    '.lv-step.done .lv-ico{border-color:#F8E9EE;background:rgba(246,231,176,.12);box-shadow:0 0 14px rgba(246,231,176,.35)}'+
+    '.lv-step.done .lv-ico{border-color:#A62E52;background:rgba(166,46,82,.08)}'+
     '.lv-step.done .lv-ico svg{display:block;animation:lvPop .4s ease both}'+
     '.lv-track{height:4px;background:rgba(217,130,155,.15);position:relative;overflow:hidden}'+
-    '.lv-fill{position:absolute;inset:0 auto 0 0;width:0;background:linear-gradient(90deg,#A62E52,#F8E9EE);box-shadow:0 0 10px rgba(246,231,176,.6);transition:width .5s ease}'+
+    '.lv-fill{position:absolute;inset:0 auto 0 0;width:0;background:linear-gradient(90deg,#A62E52,#D9829B);transition:width .5s ease}'+
     '.lv-meta{display:flex;justify-content:space-between;font-family:var(--mono,monospace);font-size:10px;letter-spacing:2px;color:#D9829B;margin-top:8px}'+
     '.lv-foot{font-family:var(--mono,monospace);font-size:9.5px;letter-spacing:2px;color:rgba(217,130,155,.7);text-align:center}'+
     '@keyframes lvSpin{to{transform:rotate(360deg)}}'+
@@ -4286,7 +4286,7 @@ function lvRun(fn){
 }
 function pinDotsInner(n){var c=Math.min(8,Math.max(4,n)),h='';for(var i=0;i<c;i++)h+='<span class="pd'+(i<n?' on':'')+'"></span>';return h;}
 function padHTML(){
-  var css='<style>.lpad{width:100%;max-width:360px;margin:28px auto 0;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.lpad button{height:58px;border-radius:999px;border:1px solid rgb(255 255 255 / .18);background:rgb(255 255 255 / .08);color:#fff;font:700 22px/1 var(--mono,monospace),system-ui,sans-serif;cursor:pointer;transition:transform .12s ease,background .2s ease;-webkit-tap-highlight-color:transparent}.lpad button[aria-label="مسح"]{font-size:20px}.lpad button:active{transform:scale(.94);background:rgb(255 255 255 / .2)}.lpad .lp-sm{font-size:15px}.pdots{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:16px;pointer-events:none}.pd{width:14px;height:14px;border-radius:50%;border:2px solid rgb(255 255 255 / .45);transition:background .15s,transform .15s,box-shadow .15s}.pd.on{background:#fff;border-color:#fff;transform:scale(1.1);box-shadow:0 0 10px rgb(255 255 255 / .7)}</style>';
+  var css='<style>.lpad{width:100%;max-width:360px;margin:28px auto 0;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.lpad button{height:58px;border-radius:999px;border:1px solid #EADBD4;background:#fff;color:#3B1A26;font:700 22px/1 var(--mono,monospace),system-ui,sans-serif;cursor:pointer;transition:transform .12s ease,background .2s ease;-webkit-tap-highlight-color:transparent}.lpad button[aria-label="مسح"]{font-size:20px}.lpad button:active{transform:scale(.94);background:rgba(166,46,82,.08)}.lpad .lp-sm{font-size:15px}.pdots{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:16px;pointer-events:none}.pd{width:14px;height:14px;border-radius:50%;border:2px solid rgb(255 255 255 / .45);transition:background .15s,transform .15s,box-shadow .15s}.pd.on{background:#fff;border-color:#fff;transform:scale(1.1);box-shadow:0 0 10px rgb(255 255 255 / .7)}</style>';
   if(U.lpadNative)return css+'<div class="lpad" style="grid-template-columns:1fr"><button type="button" class="lp-sm" data-act="padMode">لوحة الأرقام</button></div>';
   var k=function(n){return '<button type="button" data-act="padKey" data-k="'+n+'">'+n+'</button>';};
   return css+'<div class="lpad" dir="ltr">'+k(1)+k(2)+k(3)+k(4)+k(5)+k(6)+k(7)+k(8)+k(9)+
@@ -4308,7 +4308,7 @@ function loginHTML(){
   /* الربط بدرايف بقى شرط للدخول (بوابة في render)، فهنا بس نعرض حالة التحميل لو البيانات لسه بتتجاب */
   if(!S.auth){
     var msg=(GD.on&&!GD.ok)?'استنى لحد ما البيانات تتحمّل':'مافيش بيانات على الجهاز حالياً';
-    var gbtn='<button class="gbtn" data-act="gdConnect" aria-label="ربط جوجل درايف" title="ربط جوجل درايف">'+'<svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>'+'</button>';
+    var gbtn='<button class="btn block" data-act="gdConnect" aria-label="ربط جوجل درايف" title="ربط جوجل درايف">'+'<svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>'+'</button>';
     return '<main class="login" dir="rtl" lang="ar"><div class="lcard">'+logo+'<p class="meta">'+msg+'</p>'+(GD.on?'':gbtn)+'</div></main>';
   }
   return '<main class="login" dir="rtl" lang="ar"><div class="lcard">'+logo+'<p class="meta">سجّل دخولك عشان تكمل</p>'+err+
