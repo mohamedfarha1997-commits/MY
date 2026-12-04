@@ -78,7 +78,7 @@ function initScratch(){
   var ctx=cv.getContext('2d');
   ctx.scale(dpr,dpr);
   var g=ctx.createLinearGradient(0,0,w,h);
-  g.addColorStop(0,'#d9dce6');g.addColorStop(.5,'#f7f8fc');g.addColorStop(1,'#b7bdcf');
+  g.addColorStop(0,'#E9DDD9');g.addColorStop(.5,'#FBF6F4');g.addColorStop(1,'#D9C7C0');
   ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
   /* حبيبات الفويل */
   for(var k=0;k<w*h/9;k++){
@@ -317,7 +317,7 @@ function drawBox(pts,v,col){
   var x0=Math.min.apply(null,xs)-10,x1=Math.max.apply(null,xs)+10,y0=Math.min.apply(null,ys)-10,y1=Math.max.apply(null,ys)+10;
   if(y1-y0<60){var cy=(y0+y1)/2;y0=cy-30;y1=cy+30;}
   var L=Math.max(16,Math.min(x1-x0,y1-y0)*0.3);
-  ctx.strokeStyle=col||'#22c55e';ctx.lineWidth=5;ctx.lineCap='round';ctx.lineJoin='round';
+  ctx.strokeStyle=col||'#2E7D4F';ctx.lineWidth=5;ctx.lineCap='round';ctx.lineJoin='round';
   ctx.shadowColor='rgba(0,0,0,.6)';ctx.shadowBlur=6;
   ctx.beginPath();
   ctx.moveTo(x0,y0+L);ctx.lineTo(x0,y0);ctx.lineTo(x0+L,y0);
@@ -384,7 +384,7 @@ function fitSvg(svg){
 /* باركود Code 128 للكود بتاع الكارت */
 function makeBarcode(code){
   var svg=document.getElementById('bcSvg');if(!svg||!window.JsBarcode)return;
-  try{JsBarcode(svg,String(code),{format:'CODE128',displayValue:false,margin:0,height:40,width:3,background:'#ffffff',lineColor:'#0b1030'});svg.setAttribute('preserveAspectRatio','none');}catch(e){}
+  try{JsBarcode(svg,String(code),{format:'CODE128',displayValue:false,margin:0,height:40,width:3,background:'#ffffff',lineColor:'#2A2328'});svg.setAttribute('preserveAspectRatio','none');}catch(e){}
 }
 /* باركود كبير على الشاشة: نفس المستطيل والأرقام تحت الخطوط، بس بعرض الشاشة */
 function showBigBarcode(code){
