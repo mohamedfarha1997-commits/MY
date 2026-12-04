@@ -186,3 +186,6 @@ html body .login .btn.ghost.sm.block[data-act="resetOpen"]{width:auto !important
 html body .login .btn.ghost.sm.block[data-act="resetOpen"]:hover{text-decoration-color:#A62E52}
 html body .login .fx-login-foot{margin-top:18px !important;font:600 10.5px/1.2 Cairo,system-ui,sans-serif !important;letter-spacing:1.2px !important;color:#B0A0A6 !important}
 html body .login .lpad{display:grid !important;grid-template-columns:repeat(3,62px) !important;justify-content:center !important}
+
+/* الثيم الداكن: الخلفية الفاتحة المفروضة للدخول ما تغطيش على الشاشات الداكنة (كان بيخلي الكلام الأبيض يبان على خلفية فاتحة) */
+html[data-theme="dark"] body{background:var(--bg,#14202B) !important}
