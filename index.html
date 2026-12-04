@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><script>document.documentElement.setAttribute('data-theme','light');</script><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0c1233"><style>html,body{background:#0c1233}#psBoot{position:fixed;inset:0;z-index:100;background:#0c1233}
+<!doctype html><html><head><meta charset="utf-8"><script>document.documentElement.setAttribute('data-theme','light');</script><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#A62E52"><style>html,body{background:#F4EDE7}#psBoot{position:fixed;inset:0;z-index:100;background:#F4EDE7}
 .perms .pusers{display:flex;gap:8px;overflow-x:auto;padding:4px 0 10px;-webkit-overflow-scrolling:touch}
 .pchip-u{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-weight:700;white-space:nowrap;cursor:pointer}
 .pchip-u.on{border-color:var(--settings);background:color-mix(in srgb,var(--settings) 12%,var(--surface))}
@@ -17,15 +17,15 @@
 .pseg{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:3px;background:var(--surface);gap:2px}
 .permSecSel{width:100%;height:42px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:700 14px/1 var(--ar);padding:0 12px}
 .pseg-b{border:0;background:transparent;color:var(--ink-2);font:inherit;font-size:13px;font-weight:700;padding:6px 10px;border-radius:999px;cursor:pointer;white-space:nowrap}
-.pseg-b.on.none{background:#dc2626;color:#fff}
+.pseg-b.on.none{background:#B3263F;color:#fff}
 .pseg-b.on.view{background:var(--settings);color:#fff}
-.pseg-b.on.edit{background:#16a34a;color:#fff}
+.pseg-b.on.edit{background:#2E7D4F;color:#fff}
 .pchips{display:flex;flex-wrap:wrap;gap:6px}
 .pchip,.pchip-lock{padding:6px 10px;border-radius:999px;font-size:12px;font-weight:700;border:1px solid var(--line);background:var(--surface)}
 .pchip{cursor:pointer;color:var(--ink)}
 .pchip.off{opacity:.55}
 .pchip-lock{color:var(--muted)}
-.upill.bad{background:rgba(220,38,38,.12);color:#b91c1c}
+.upill.bad{background:rgba(220,38,38,.12);color:#B3263F}
 /* تجميع علب */
 .bcrowtop{display:flex;align-items:center;gap:8px;margin:0 0 12px}
 .bctabs{flex:1;min-width:0;display:flex;align-items:center;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px}
@@ -72,13 +72,14 @@
 .bctbl th,.bctbl td{padding:9px 6px;border-bottom:1px solid var(--line);text-align:right}
 .bctbl th{font-size:13px;opacity:.7;font-weight:600}
 .bctbl td:last-child{text-align:left;font-weight:800;font-size:15px}
-</style><link rel="manifest" href="manifest.json"><meta name="description" content="نظام إدارة الإنتاج والمخزون والأوردرات للمخبز"><link rel="icon" type="image/png" sizes="512x512" href="assets/icon-512.png"><link rel="apple-touch-icon" href="assets/icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="RMY Pro"><meta name="mobile-web-app-capable" content="yes"><script src="js/01-boot-errors.js"></script><link rel="stylesheet" href="css/app.css?v=20261126-2200" data-app-css><link rel="stylesheet" href="css/sync.css?v=20261127-1900" data-app-css>
+</style><link rel="manifest" href="manifest.json"><meta name="description" content="نظام إدارة الإنتاج والمخزون والأوردرات للمخبز"><link rel="icon" type="image/png" sizes="512x512" href="assets/icon-512.png"><link rel="apple-touch-icon" href="assets/icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="RMY Pro"><meta name="mobile-web-app-capable" content="yes"><script src="js/01-boot-errors.js"></script><link rel="stylesheet" href="css/app.css?v=dearest-1" data-app-css><link rel="stylesheet" href="css/sync.css?v=dearest-1" data-app-css>
 
 <link rel="stylesheet" href="css/card.css" data-app-css id="cardCss">
 <link rel="stylesheet" href="css/login.css" data-app-css id="loginCss">
+<link rel="stylesheet" href="css/dearest.css?v=dearest-1" data-app-css id="dearestCss">
 <style>
-.scard{background:#fff !important;color:#111827 !important;border:1px solid #cbd2dc !important;justify-content:center !important;box-shadow:none !important;opacity:1 !important}
-.scard.on{background:#fff !important;color:#111827 !important;border:2px solid #111827 !important;box-shadow:none !important;transform:scale(1.05) !important}
+.scard{background:#fff !important;color:#2A2328 !important;border:1px solid #D9C7C0 !important;justify-content:center !important;box-shadow:none !important;opacity:1 !important}
+.scard.on{background:#fff !important;color:#2A2328 !important;border:2px solid #2A2328 !important;box-shadow:none !important;transform:scale(1.05) !important}
 .scard .sname{color:inherit !important;text-shadow:none !important;font-size:16px !important;font-weight:800 !important}
 .scards{padding:22px calc(50% - 31px) !important}
 .scard{flex:0 0 62px !important;width:62px !important;height:86px !important;border-radius:10px !important;padding:4px 2px !important}
@@ -100,8 +101,8 @@
 <div id="printArea" dir="rtl" lang="ar"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="js/03-helpers.js?v=20261127-2350"></script>
-<script src="js/04-app.js?v=20261127-2359"></script>
+<script src="js/03-helpers.js?v=dearest-1"></script>
+<script src="js/04-app.js?v=dearest-1"></script>
 
 
 <script src="js/05-tabs-carousel.js"></script>
