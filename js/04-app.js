@@ -1531,8 +1531,8 @@ function titleHTML(){
   return '<b class="ttlname">'+esc(name)+'</b>';
 }
 function topHTML(){
-    if(U.view!=='home')return '<header class="top" style="display:block!important;justify-content:center;text-align:center!important;direction:rtl"><div class="strip-wrap" style="display:block;width:100%;justify-self:stretch;text-align:center!important;direction:rtl">'+titleHTML().replace('<b class="ttlname"','<b class="ttlname" style="display:block;width:100%;text-align:center!important"')+stripLineHTML()+'</div></header>';
-    return '<header class="top tophome" style="justify-content:center;text-align:center">'+greetHTML()+'</header>';
+    if(U.view!=='home')return '<header class="top" style="display:block!important;justify-content:center;text-align:center!important;direction:rtl"><div class="strip-wrap" style="display:block;width:100%;justify-self:stretch;text-align:center!important;direction:rtl">'+titleHTML().replace('<b class="ttlname"','<b class="ttlname" style="display:block;width:100%;text-align:center!important"')+stripLineHTML()+'</div>'+rmyRefreshBtn()+'</header>';
+    return '<header class="top tophome" style="justify-content:center;text-align:center">'+greetHTML()+''+rmyRefreshBtn()+'</header>';
 }
 /* الشريط السفلي (تصميم 4): المعلومات يمين، والأدوات شمال بخط فاصل. زرار الرئيسية بيظهر في الصفحات الفرعية */
 function footHTML(){
@@ -4218,9 +4218,10 @@ function loginBtnsHTML(){
   var bio=bioSupported()&&!!localStorage.getItem(BIO_KEY);
   var fp='<button class="bioFp" data-act="bioGo" aria-label="الدخول بالبصمة" title="الدخول بالبصمة"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/><path d="M2 12a10 10 0 0 1 18-6"/><path d="M2 16h.01"/><path d="M21.8 16c.2-2 .131-5.354 0-6"/><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/><path d="M8.65 22c.21-.66.45-1.32.57-2"/><path d="M9 6.8a6 6 0 0 1 9 5.2v2"/></svg><span>الدخول بالبصمة</span></button>';
   var lbtn=U.lbusy?'<button class="btn block" data-act="login" disabled>جاري الدخول...</button>':'<button class="btn block" data-act="login">دخول</button>';
+  var lbtnKeep=U.lpadNative?lbtn:'';
   return '<style>.bioRow{display:flex;gap:10px;align-items:center;width:100%}.bioRow .bioFp{flex:0 0 56px;width:56px;max-width:56px;height:56px}'+
     '.bioFp{flex:0 0 auto;width:100%;height:56px;border:0;border-radius:0;padding:0;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;color:#A62E52;font:800 16px/1 Cairo,system-ui,sans-serif;background:#fff;border:1.5px solid #E7C3CF;box-sizing:border-box;transition:transform .15s ease}.bioFp:active{transform:scale(.96)}.bioFp:focus-visible{outline:2px solid #fff;outline-offset:3px}</style>'+
-    '<div class="bioRow">'+lbtn+fp+'</div>';
+    '<div class="bioRow">'+lbtnKeep+fp+'</div>';
 }
 /* لوحة أرقام مخصصة لشاشة الدخول بس: بتكتب في خانة الرقم السري، والزرار اللي تحتها بيبدّل بينها وبين كيبورد الجهاز */
 /* نقط بتوضح عدد الأرقام اللي اتكتبت: 4 على الأقل، ولو الباسورد أطول بتزيد */
@@ -4285,6 +4286,7 @@ function lvRun(fn){
   setTimeout(function(){ov.remove();fn();},2200);
 }
 function pinDotsInner(n){var c=Math.min(8,Math.max(4,n)),h='';for(var i=0;i<c;i++)h+='<span class="pd'+(i<n?' on':'')+'"></span>';return h;}
+var pinAutoT=null;
 function padHTML(){
   var css='<style>.lpad{width:100%;max-width:360px;margin:28px auto 0;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.lpad button{height:58px;border-radius:999px;border:1px solid #EADBD4;background:#fff;color:#3B1A26;font:700 22px/1 var(--mono,monospace),system-ui,sans-serif;cursor:pointer;transition:transform .12s ease,background .2s ease;-webkit-tap-highlight-color:transparent}.lpad button[aria-label="مسح"]{font-size:20px}.lpad button:active{transform:scale(.94);background:rgba(166,46,82,.08)}.lpad .lp-sm{font-size:15px}.pdots{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:16px;pointer-events:none}.pd{width:14px;height:14px;border-radius:50%;border:2px solid rgb(255 255 255 / .45);transition:background .15s,transform .15s,box-shadow .15s}.pd.on{background:#fff;border-color:#fff;transform:scale(1.1);box-shadow:0 0 10px rgb(255 255 255 / .7)}</style>';
   if(U.lpadNative)return css+'<div class="lpad" style="grid-template-columns:1fr"><button type="button" class="lp-sm" data-act="padMode">لوحة الأرقام</button></div>';
@@ -4312,7 +4314,7 @@ function loginHTML(){
     return '<main class="login" dir="rtl" lang="ar"><div class="lcard">'+logo+'<p class="meta">'+msg+'</p>'+(GD.on?'':gbtn)+'</div></main>';
   }
   return '<main class="login" dir="rtl" lang="ar"><div class="lcard">'+logo+'<p class="meta">سجّل دخولك عشان تكمل</p>'+err+
-    '<div class="fld"><label for="lpin" style="display:block;text-align:center;font-size:11px!important;letter-spacing:1.6px;color:#8E7C83!important">ENTER PIN</label><div style="position:relative;height:14px;margin-top:20px"><input id="lpin" type="text" '+(U.lpadNative?'inputmode="text"':'readonly inputmode="none"')+' autocomplete="off" value="'+esc(U.lpinVal||'')+'" style="opacity:0;caret-color:transparent;display:block;width:100%;height:14px;padding:0;border:0" autofocus><div class="pdots" id="pdots">'+pinDotsInner((U.lpinVal||'').length)+'</div></div></div>'+
+    '<div class="fld"><label for="lpin" style="display:block;text-align:center;font-size:11px!important;letter-spacing:1.6px;color:#8E7C83!important">أدخل الرقم السري</label><div style="position:relative;height:14px;margin-top:20px"><input id="lpin" type="text" '+(U.lpadNative?'inputmode="text"':'readonly inputmode="none"')+' autocomplete="off" value="'+esc(U.lpinVal||'')+'" style="opacity:0;caret-color:transparent;display:block;width:100%;height:14px;padding:0;border:0" autofocus><div class="pdots" id="pdots">'+pinDotsInner((U.lpinVal||'').length)+'</div></div></div>'+
     padHTML()+
     loginBtnsHTML()+
     '<button class="btn ghost sm block" data-act="resetOpen" style="height:46px;min-height:46px;font-size:14px;font-weight:600;margin-top:10px">نسيت كلمة السر؟</button><div class="fx-login-foot">ENCRYPTED · SYNCED TO DRIVE</div></div></main>'+(U.cardOffPop?cardOffPopupHTML('data-act="cardOffClose"'):'');
@@ -6982,7 +6984,8 @@ var ACT={ trkOk:function(d){
     else if(v.length<32)v+=d.k;
     el.value=v;U.lpinVal=v;
     var dk=document.getElementById('pdots');if(dk)dk.innerHTML=pinDotsInner(v.length);
-    if(d.k!=='del'&&v.length===4){ACT.login();}
+    clearTimeout(pinAutoT);
+    if(!U.lpadNative&&v.length>=4){pinAutoT=setTimeout(function(){var f=document.getElementById('lpin');if(f&&(f.value||'').length>=4)ACT.login();},800);}
     return false;
   },
   padMode:function(){
@@ -8588,5 +8591,58 @@ netMeasure();
 setInterval(netMeasure,15000);
 window.addEventListener('online',netMeasure);
 window.addEventListener('offline',function(){NETQ.lvl='off';NETQ.ms=0;netPaint();});
+
+/* ===== تحديث ناعم: مزامنة مع درايف بدون إعادة تحميل الصفحة ===== */
+var RMY_REFRESH_SVG='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>';
+function rmyRefreshBtn(){return '<button type="button" class="softRef" data-act="softRefresh" aria-label="تحديث البيانات" title="تحديث البيانات">'+RMY_REFRESH_SVG+'</button>';}
+var rmyRefBusy=false;
+/* بتزامن مع درايف لو متوصل، وبعدين بتعرض التغييرات. لو مش متوصل بتعمل رسم للشاشة بس */
+function rmyRefresh(btn){
+  if(rmyRefBusy)return Promise.resolve();
+  rmyRefBusy=true;
+  if(btn)btn.classList.add('spin');
+  var online=!!(GD.on&&gdTokOk());
+  var job=online?Promise.resolve(gdSync()):Promise.resolve();
+  return job.then(function(){
+    if(!online){renderIdle();toast('تم تحديث الشاشة');return;}
+    if(!GD.ok){toast('تعذر التحديث، تأكد من الإنترنت وحاول تاني');return;}
+    toast('تم التحديث ✓');
+  }).catch(function(){toast('تعذر التحديث، حاول تاني');})
+  .then(function(){rmyRefBusy=false;if(btn)btn.classList.remove('spin');});
+}
+ACT.softRefresh=function(){rmyRefresh(document.querySelector('.softRef'));};
+
+/* سحب للتحديث على الموبايل: لازم الشاشة تكون في أعلى الصفحة، ومفيش نافذة مفتوحة */
+(function(){
+  var PTR_MIN=64,st=null;
+  var bar=document.createElement('div');bar.id='ptrBar';bar.setAttribute('aria-hidden','true');
+  bar.innerHTML=RMY_REFRESH_SVG;document.body.appendChild(bar);
+  function scrollerOf(t){return t&&t.closest?t.closest('.sheet,.sbody,main.view,[data-fit]'):null;}
+  function atTop(t){var sc=scrollerOf(t);return sc?sc.scrollTop<=0:((window.scrollY||document.documentElement.scrollTop||0)<=0);}
+  function hide(){bar.classList.remove('on','ready','go');bar.style.transform='';}
+  document.addEventListener('touchstart',function(e){
+    st=null;
+    if(e.touches.length!==1||document.querySelector('.sheet,#modal .modal,#lvOv'))return;
+    if(!atTop(e.target))return;
+    st={y:e.touches[0].clientY,pull:0,active:false};
+  },{passive:true});
+  document.addEventListener('touchmove',function(e){
+    if(!st)return;
+    var dy=e.touches[0].clientY-st.y;
+    if(dy<=8){if(st.active)hide();st.pull=0;st.active=false;return;}
+    st.active=true;st.pull=Math.min(dy*0.5,PTR_MIN+18);
+    bar.classList.add('on');bar.classList.toggle('ready',st.pull>=PTR_MIN);
+    bar.style.transform='translate(-50%,'+(st.pull-44)+'px)';
+  },{passive:true});
+  document.addEventListener('touchend',function(){
+    if(!st)return;
+    var go=st.active&&st.pull>=PTR_MIN;st.active=false;st=null;
+    if(!go){hide();return;}
+    bar.classList.remove('ready');bar.classList.add('go');bar.style.transform='translate(-50%,12px)';
+    rmyRefresh(null).then(hide,hide);
+  },{passive:true});
+  document.addEventListener('touchcancel',function(){st=null;hide();},{passive:true});
+})();
+
 })();
 }
