@@ -101,3 +101,50 @@ html body .login .fx-back{
 /* remove the faint blue grid + decorative blobs in light mode */
 html body .fx-bg::after,html body .fx-bg i{display:none !important}
 html body .login label[for="lpin"],html body .login .fld label{color:#8E7C83 !important;opacity:1 !important}
+
+/* ---- Google gate + reset page: light card (same look as the PIN login) ---- */
+html body .login .gate-sub{font:500 14px/1.7 Cairo,system-ui,sans-serif !important;color:#8E7C83 !important;margin:10px 0 0 !important;text-align:center}
+html body .login .gsign{display:flex !important;align-items:center;justify-content:center;gap:10px;margin-top:22px !important}
+html body .login .gsign svg{width:20px;height:20px;flex:0 0 20px;background:#fff;border-radius:50%;padding:3px;box-sizing:content-box}
+
+/* login row: primary button + square biometric button side by side */
+html body .login .bioRow{display:flex !important;gap:10px;align-items:stretch;width:100%}
+html body .login .bioRow .bioFp{flex:0 0 56px !important;width:56px !important;max-width:56px !important;height:56px !important;min-height:56px !important;border-radius:16px !important;padding:0 !important}
+html body .login .bioRow .btn.block{flex:1 1 auto !important;min-width:0 !important;width:auto !important;margin:0 !important}
+
+html body .login .rfrm{display:flex;flex-direction:column;gap:14px;margin-top:18px;text-align:start}
+html body .login .rfrm .fld{margin:0 !important;max-width:none !important;text-align:start}
+html body .login .rfrm .fld label{text-align:start;display:block}
+html body .login .rfrm .fld input:not(.rslot){text-align:start !important;letter-spacing:0 !important;font:600 16px/1.2 Cairo,system-ui,sans-serif !important;height:50px !important}
+html body .login .fx-rtop{display:flex;justify-content:space-between;align-items:center;width:100%;margin-bottom:6px}
+
+/* ---- page lock overlay (الصفحة مشغولة) ---- */
+#lkOv{position:fixed;inset:0;z-index:2000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(42,35,40,.45);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);font-family:Cairo,system-ui,sans-serif;color:#2A2328;color-scheme:light}
+#lkOv .lk-card{position:relative;width:min(400px,100%);max-height:calc(100dvh - 40px);overflow-y:auto;background:#fff;border:1px solid #E8D8DE;border-radius:26px;padding:30px 22px 22px;text-align:center;box-shadow:0 30px 60px -24px rgba(94,22,44,.45)}
+#lkOv .lk-card::before{content:"";position:absolute;left:0;right:0;top:0;height:10px;background:linear-gradient(90deg,#6E1832 0%,#A62E52 55%,#D9829B 100%);border-radius:26px 26px 0 0}
+#lkOv .lk-ic{font-size:36px;line-height:1;margin-top:6px}
+#lkOv h3{margin:10px 0 0;font:800 22px/1.3 Cairo,system-ui,sans-serif;color:#2A2328}
+#lkOv .lk-tx{margin:10px 0 0;font:600 15px/1.7 Cairo,system-ui,sans-serif;color:#5E4E55}
+#lkOv .lk-tm{display:block;margin-top:6px;font:600 12px/1.4 Cairo,system-ui,sans-serif;color:#8E7C83}
+#lkOv .lk-q{display:block;margin-top:8px;font:700 13px/1.7 Cairo,system-ui,sans-serif;color:#A62E52;white-space:pre-line}
+#lkOv .lk-msg{margin-top:16px;display:flex;flex-direction:column;gap:10px;text-align:start}
+#lkOv .lk-quick{display:flex;flex-wrap:wrap;gap:6px}
+#lkOv .lk-quick button{border:1px solid #E9DDD9;background:#FBF6F4;color:#A62E52;border-radius:999px;padding:7px 12px;font:700 12px/1.2 Cairo,system-ui,sans-serif;cursor:pointer}
+#lkOv .lk-row{display:flex;gap:8px}
+#lkOv .lk-row input{flex:1 1 auto;min-width:0;height:44px;border:1px solid #E9DDD9;border-radius:14px;background:#FBF6F4;color:#2A2328;padding:0 12px;font:600 14px Cairo,system-ui,sans-serif;direction:rtl}
+#lkOv .lk-row input:focus{outline:none;background:#fff;border-color:#A62E52;box-shadow:0 0 0 3px rgba(166,46,82,.15)}
+#lkOv .lk-send{height:44px;padding:0 16px;border:0;border-radius:14px;background:linear-gradient(120deg,#B8355C 0%,#A62E52 100%);color:#fff;font:800 14px Cairo,system-ui,sans-serif;cursor:pointer}
+#lkOv .lk-send:disabled{opacity:.5;cursor:default}
+#lkOv .lk-st{min-height:14px;font:600 12px/1.4 Cairo,system-ui,sans-serif;color:#8E7C83}
+#lkOv .lk-home{margin-top:12px;width:100%;height:46px;border:1px solid #E9DDD9;border-radius:999px;background:#fff;color:#A62E52;font:800 15px Cairo,system-ui,sans-serif;cursor:pointer}
+#lkOv .lk-home[hidden]{display:none}
+#lkMsgs{position:fixed;top:12px;left:12px;right:12px;z-index:2100;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none}
+.lk-pop{pointer-events:auto;width:min(420px,100%);background:#fff;color:#2A2328;border:1px solid #E8D8DE;border-right:6px solid #A62E52;border-radius:16px;padding:12px 14px;box-shadow:0 18px 40px -18px rgba(94,22,44,.5);display:flex;flex-direction:column;gap:4px;font-family:Cairo,system-ui,sans-serif;direction:rtl;text-align:start;color-scheme:light}
+.lk-pop b{font:800 14px/1.4 Cairo,system-ui,sans-serif}
+.lk-pop span{font:600 15px/1.6 Cairo,system-ui,sans-serif}
+.lk-pop button{align-self:flex-start;margin-top:6px;border:0;background:#A62E52;color:#fff;border-radius:10px;padding:7px 14px;font:700 13px Cairo,system-ui,sans-serif;cursor:pointer}
+/* the dark login note rules in app.css are !important; these win for the light card */
+html body .login .lcard .note{background:#FBF4F6 !important;color:#B3263F !important;border:1px solid #EFE3E7 !important}
+/* square biometric button: icon only (the label stays for screen readers) */
+html body .login .bioRow .bioFp span{position:absolute !important;width:1px !important;height:1px !important;overflow:hidden !important;clip:rect(0 0 0 0) !important}
+html body .login .bioRow .bioFp{position:relative !important}
