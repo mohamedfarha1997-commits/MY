@@ -327,7 +327,7 @@ button,input{font-family:inherit}
 .lcard{width:100%;max-width:360px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:24px;display:flex;flex-direction:column;gap:14px;box-shadow:var(--shadow)}
 .lcard h1{font-family:var(--f-disp);font-size:28px;margin:0;line-height:1.2;text-align:center}
 .lcard .meta{text-align:center}
-#lpin{letter-spacing:.4em;text-align:center!important;font-size:22px!important}
+
 .sheet{bottom:var(--vvb,0px);max-height:calc(var(--vvh,100dvh)*.92)}
 .sheet.f{max-height:calc(var(--vvh,100dvh)*.94)}
 #toast{bottom:calc(var(--vvb,0px) + 16px + env(safe-area-inset-bottom,0px))}
