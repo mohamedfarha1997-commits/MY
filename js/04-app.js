@@ -3680,428 +3680,10 @@ var SET_IC={
   months:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
   backup:'<path d="M12 4v11M7 10l5 5 5-5"/><path d="M4 17v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2"/>',
   gd:'<path d="M7 18a5 5 0 0 1-.6-9.96A6 6 0 0 1 18 9.5 4 4 0 0 1 17 18H7z"/>',
-  updates:'<path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 21h16"/>',
   install:'<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18h2"/>'
 };
-/* ===== تبويب التحديثات ===== */
-/* التحديثات بتتكتب هنا يدوي. كل تحديث له id ثابت، وممنوع تغيّره بعد ما يتنشر */
-/* التحديثات المنشورة بتتخزن في بيانات التطبيق (بتتزامن مع درايف) وبيكتبها المالك من تبويب التحديثات */
-function updList(){var l=pref('appUpdates',[]);return Array.isArray(l)?l:[];}
 /* إصدار الكود اللي شغال دلوقتي. لازم يتغيّر في الكود مع كل نشر جديد على GitHub Pages */
 var APP_VERSION='2.0';
-function verCmp(a,b){
-  var pa=String(a||'0').split('.').map(Number),pb=String(b||'0').split('.').map(Number);
-  for(var i=0;i<3;i++){var x=pa[i]||0,y=pb[i]||0;if(x!==y)return x<y?-1:1;}
-  return 0;
-}
-function updLatestVer(){return updList().reduce(function(m,u){return verCmp(u.ver,m)>0?String(u.ver):m;},'0');}
-function updFind(id){return updList().filter(function(x){return x.id===id;})[0]||null;}
-/* التحديثات اللي كل حساب نفّذها: كل حساب ليه إعداد خاص بيه في البيانات (بيتزامن مع درايف).
-   مش بنكتبها جوه بيانات المستخدم نفسه، لأن المستخدم بيتم استرجاع بياناته من آخر نسخة عند كل مزامنة */
-function updKey(){return 'updDone:'+(sessionCode()||'owner');}
-function updDoneList(){var l=pref(updKey(),[]);return Array.isArray(l)?l:[];}
-
-/* كل الحسابات (المالك + كل المستخدمين) وحالة كل تحديث عندهم */
-function updAccounts(){return [{key:'owner',name:'المالك'}].concat(usersList().map(function(u){return {key:u.code,name:u.name||u.code};}));}
-function updStatus(id){
-  var p=S.prefs||{},done=[],pend=[];
-  updAccounts().forEach(function(a){
-    var l=p['updDone:'+a.key];
-    (Array.isArray(l)&&l.indexOf(id)>-1?done:pend).push(a.name);
-  });
-  return {done:done,pend:pend};
-}
-function updFmtDur(sec){
-  if(!sec)return '—';
-  return (sec>=60&&sec%60===0)?(sec/60)+' دقيقة':sec+' ثانية';
-}
-function updPanelCss(){
-  if(document.getElementById('updPanelCss'))return;
-  var st=document.createElement('style');st.id='updPanelCss';
-  st.textContent='.updp{display:flex;flex-direction:column;gap:14px;margin-top:10px}'+
-    '.updp-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}'+
-    '@media (min-width:640px){.updp-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}'+
-    '.updp-k{border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--surface)}'+
-    '.updp-k small{display:block;font-size:12px;color:var(--muted);font-weight:600}'+
-    '.updp-k b{display:block;margin-top:4px;font-family:var(--f-disp);font-size:20px;font-variant-numeric:tabular-nums}'+
-    '.updp-banner{border-radius:14px;padding:12px 14px;font-size:14px;font-weight:700}'+
-    '.updp-banner.ok{background:color-mix(in srgb,#2E7D4F 12%,transparent);color:#2E7D4F}'+
-    '.updp-banner.new{background:color-mix(in srgb,var(--warn) 14%,transparent);color:var(--warn)}'+
-    '.updp-item{border:1px solid var(--line);border-radius:16px;padding:14px;background:var(--surface);display:flex;flex-direction:column;gap:10px}'+
-    '.updp-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:wrap}'+
-    '.updp-t{font-weight:800;font-size:15px}'+
-    '.updp-meta{font-size:12px;color:var(--muted);margin-top:2px}'+
-    '.updp-chip{padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;background:color-mix(in srgb,var(--settings) 12%,transparent);color:var(--settings)}'+
-    '.updp-bar{height:8px;border-radius:999px;background:var(--line);overflow:hidden}'+
-    '.updp-bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#A62E52,#2E7D4F);transition:width .4s}'+
-    '.updp-lbl{font-size:12px;font-weight:700;color:var(--muted)}'+
-    '.updp-names{display:flex;flex-wrap:wrap;gap:6px;font-size:12px}'+
-    '.updp-names span{padding:4px 9px;border-radius:999px;border:1px solid var(--line);color:var(--ink-2)}'+
-    '.updp-names .ok{color:#2E7D4F;border-color:color-mix(in srgb,#2E7D4F 40%,var(--line))}'+
-    '.updp-names .no{color:var(--warn)}'+
-    '.updp-item{display:block}'+
-    '.updp-item>summary{list-style:none;cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none}'+
-    '.updp-item>summary::-webkit-details-marker{display:none}'+
-    '.updp-item>summary:focus-visible{outline:2px solid var(--settings);outline-offset:4px;border-radius:10px}'+
-    '.updp-sum-r{display:inline-flex;align-items:center;gap:8px;flex:none}'+
-    '.updp-caret{width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);transition:transform .2s;margin:0 4px 3px 2px}'+
-    '.updp-item[open] .updp-caret{transform:rotate(-135deg);margin-top:3px;margin-bottom:0}'+
-    '.updp-body{display:flex;flex-direction:column;gap:10px;margin-top:10px}';
-  document.head.appendChild(st);
-}
-function updatesCardHTML(){
-  updPanelCss();
-  var owner=!sessionCode(),list=updList(),latest=updLatestVer(),acc=updAccounts(),pendNow=updPendingList();
-  var newest=list[0]||null;
-  var newSt=newest?updStatus(newest.id):{done:[],pend:[]};
-  var k=function(l,v){return '<div class="updp-k"><small>'+esc(l)+'</small><b>'+esc(String(v))+'</b></div>';};
-  var banner=!list.length?'<div class="updp-banner ok">مفيش تحديثات منشورة حالياً</div>':
-    (pendNow.length?'<div class="updp-banner new">فيه '+pendNow.length+' تحديث متاح على الجهاز ده</div>':'<div class="updp-banner ok">الجهاز ده على آخر إصدار</div>');
-  var kpis='<div class="updp-kpis">'+k('الإصدار الشغال',APP_VERSION)+k('آخر إصدار منشور',latest==='0'?'—':latest)+
-    k('عدد الحسابات',acc.length)+k(owner?'لسه ماحدّثوش':'تحديثات عليك',owner?newSt.pend.length:pendNow.length)+'</div>';
-  var inp='width:100%;border:1.5px solid var(--field);border-radius:10px;padding:8px 10px;font:inherit;background:var(--surface);color:var(--ink);box-sizing:border-box';
-  var form=owner?'<div style="padding:12px;border:1px solid var(--line);border-radius:14px">'+
-    '<b style="display:block;margin-bottom:8px">نشر تحديث جديد</b>'+
-    '<div class="fld"><label for="updVer">رقم الإصدار (بيتجاب من GitHub تلقائي)</label><input id="updVer" type="text" placeholder="مثال: 1.1.1" style="'+inp+'"></div>'+
-    '<div class="fld"><label for="updTitle">عنوان التحديث</label><input id="updTitle" type="text" placeholder="مثال: تحسينات الفواتير" style="'+inp+'"></div>'+
-    '<div class="fld"><label for="updDur">مدة التحديث المتوقعة</label><div style="display:flex;gap:8px"><input id="updDur" type="number" min="1" max="7200" value="30" placeholder="مثلاً 30" style="'+inp+';flex:1"><select id="updDurU" style="'+inp+';width:auto;flex:0 0 110px"><option value="s" selected>ثانية</option><option value="m">دقيقة</option></select></div></div>'+
-    '<div class="fld"><label for="updPrev">الإصدار اللي على الأجهزة قبل التحديث</label><input id="updPrev" type="text" value="'+esc(APP_VERSION)+'" placeholder="مثال: 2.0" style="'+inp+'"></div>'+
-    '<button class="btn block" data-act="updAdd">نشر التحديث</button></div>':'';
-  var rows=list.map(function(up){
-    var st=updStatus(up.id),total=acc.length,dn=st.done.length,pct=total?Math.round(dn/total*100):0;
-    var mine=pendNow.some(function(x){return x.id===up.id;});
-    var items='<ul style="margin:0;padding-right:18px;font-size:13px;line-height:1.7">'+(up.items||[]).map(function(i){return '<li>'+esc(i)+'</li>';}).join('')+'</ul>';
-    var detail=owner?'<div class="updp-bar"><i style="width:'+pct+'%"></i></div>'+
-      '<div class="updp-meta">اتحدّث '+dn+' من '+total+' حساب</div>'+
-      '<div class="updp-lbl">اتحدّث</div><div class="updp-names">'+(st.done.map(function(n){return '<span class="ok">'+esc(n)+'</span>';}).join('')||'<span>محدش لسه</span>')+'</div>'+
-      '<div class="updp-lbl">لسه</div><div class="updp-names">'+(st.pend.map(function(n){return '<span class="no">'+esc(n)+'</span>';}).join('')||'<span>الكل اتحدّث</span>')+'</div>':'';
-    var act=owner?((mine?'<button class="btn sm" data-act="updStart" data-id="'+esc(up.id)+'">تحديث</button> ':'')+'<button class="btn ghost sm" data-act="updDel" data-id="'+esc(up.id)+'">حذف</button>'):
-      (mine?'<button class="btn sm" data-act="updStart" data-id="'+esc(up.id)+'">تحديث</button>':'<span class="upill">تم التحديث ✓</span>');
-    return '<details class="updp-item" data-uid="'+esc(up.id)+'"><summary class="updp-top"><div><div class="updp-t">'+esc(up.title)+'</div>'+
-      '<div class="updp-meta">'+esc(up.date)+' · المدة '+esc(updFmtDur(up.dur))+'</div></div>'+
-      '<span class="updp-sum-r"><span class="updp-chip">الإصدار '+esc(up.ver)+'</span><span class="updp-caret" aria-hidden="true"></span></span></summary>'+
-      '<div class="updp-body">'+items+detail+
-      '<div style="display:flex;justify-content:flex-end">'+act+'</div></div></details>';
-  }).join('');
-  if(!list.length)rows='<div class="meta">مفيش تحديثات منشورة حالياً</div>';
-  var desc=owner?'انشر التحديث وتابع مين اتحدّث ومين لسه، من غير ما تخرج من الشاشة دي.':'التحديثات الجديدة للتطبيق بتظهر هنا، ولما تضغط تحديث التطبيق بيتحدّث على حسابك.';
-  return '<section class="card" style="--c:var(--settings)"><h3>إدارة التحديثات</h3><p class="meta" style="margin:0">'+desc+'</p>'+
-    '<div class="updp">'+banner+kpis+form+rows+'</div></section>';
-}
-/* الإشعار اللي بيظهر للمستخدم أول ما يفتح التطبيق: التحديثات اللي لسه ماتنفذتش على الحساب */
-/* أي إصدار الجهاز شغّاله فعلاً بيتسجل على الحساب تلقائي (مرة واحدة) */
-function updAutoRecord(){
-  var have=updDoneList(),add=[];
-  /* التحقق بعد التحديث: لو المحاولة الأخيرة لسه الإصدار الشغال أقل منها، يبقى التحديث ما اتثبتش */
-  var tryId='',tryU=null;
-  try{tryId=sessionStorage.getItem('khat-upd-try')||'';}catch(e){}
-  if(tryId){
-    tryU=updFind(tryId);
-    if(tryU&&verCmp(tryU.ver,APP_VERSION)>0)toast('التحديث ما اتثبتش، اضغط تحديث تاني');
-    try{sessionStorage.removeItem('khat-upd-try');}catch(e){}
-  }
-  /* الإصدارات الأقدم من اللي شغال بتتسجل تلقائي. الإصدار نفسه بيتسجل بس لما المستخدم يثبّته فعلاً */
-  updList().forEach(function(u){if(verCmp(u.ver,APP_VERSION)<0&&have.indexOf(u.id)<0)add.push(u.id);});
-  if(tryU&&verCmp(tryU.ver,APP_VERSION)<=0&&have.indexOf(tryU.id)<0&&add.indexOf(tryU.id)<0)add.push(tryU.id);
-  var justDone=updList().filter(function(u){return add.indexOf(u.id)>-1&&verCmp(u.ver,APP_VERSION)===0;});
-  if(add.length)setPref(updKey(),have.concat(add));
-  if(justDone.length)updSuccessShow(justDone[0]);
-}
-/* رسالة "تم التحديث بنجاح" بتظهر مرة واحدة لكل تحديث، أول ما الجهاز يفتح على الإصدار الجديد */
-function updSuccessShow(up){
-  if(document.getElementById('updDone'))return;
-  updCss();
-  var ov=document.createElement('div');
-  ov.id='updDone';ov.className='updov';ov.setAttribute('role','alertdialog');ov.setAttribute('aria-modal','true');
-  ov.innerHTML='<div class="check" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>'+'<div class="updframe"><div class="updcard">'+'<div class="updrow" style="justify-content:center"><span class="updtag">UPDATE COMPLETE</span></div>'+'<h3>تم التحديث بنجاح</h3>'+'<p class="updov-msg">الإصدار <span style="color:#F8E9EE">'+esc(up.ver)+'</span> اتثبّت على جهازك.</p>'+'<div class="updov-list" style="text-align:center"><b>'+esc(up.title)+'</b></div>'+'<p class="updov-msg" style="font-size:13px">التحسينات الجديدة شغالة دلوقتي، ومفيش أي خطوة تانية مطلوبة منك.</p>'+'<button class="updov-btn" data-act="updSeen">تمام</button>'+'<div class="updfoot">DATA IS SAFE · SYNCED TO DRIVE</div></div></div>';
-    document.body.appendChild(ov);
-}
-function updPendingList(){
-  var done=updDoneList();
-  return updList().filter(function(u){
-    var c=verCmp(u.ver,APP_VERSION);
-    return c>0||(c===0&&done.indexOf(u.id)<0&&!updLocalHas('done',u.id));
-  });
-}
-var UPD={pct:0};
-function updCss(){
-  if(document.getElementById('updCss'))return;
-  var st=document.createElement('style');st.id='updCss';
-  st.textContent='.updov{position:fixed;inset:0;z-index:400;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;box-sizing:border-box;text-align:center;background:radial-gradient(120% 60% at 50% 0%,#5C1A32 0%,#3A0E1F 55%,#2A0A16 100%);color:#fff;overflow:hidden}'+
-    '.updov>*{position:relative;z-index:1}'+
-    '.updov::before{content:"";position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(rgba(217,130,155,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(217,130,155,.07) 1px,transparent 1px);background-size:26px 26px;animation:updGrid 14s linear infinite}'+
-    '@keyframes updGrid{to{background-position:0 260px,260px 0}}'+
-    '.updframe{width:100%;max-width:342px;clip-path:polygon(28px 0,100% 0,100% calc(100% - 28px),calc(100% - 28px) 100%,0 100%,0 28px);background:linear-gradient(160deg,#D9829B 0%,#8E2446 40%,#F8E9EE 100%);padding:1px}'+
-    '.updcard{width:100%;clip-path:polygon(27px 0,100% 0,100% calc(100% - 27px),calc(100% - 27px) 100%,0 100%,0 27px);background:linear-gradient(170deg,#5C1A32 0%,#3A0E1F 70%,#3A0E1F 100%);padding:22px 20px 18px;display:flex;flex-direction:column;gap:16px;text-align:right}'+
-    '.updcard .updov-list{max-width:none;max-height:none;font-size:13px;color:#F8E9EE}'+
-    '.updcard .updov-bar{width:100%}'+
-    '.updcard .updov-msg{max-width:none;text-align:right}'+
-    '.updcard #updAct{width:100%;display:flex;flex-direction:column;align-items:center}'+
-    '.updcard #updAct .updov-btn{width:100%}'+
-    '.updcard .updov-pct{text-align:left;font-family:"JetBrains Mono",monospace;font-size:44px;font-weight:700}'+
-    '.updrow{display:flex;justify-content:space-between;align-items:center;gap:10px}'+
-    '.updtag{font-size:11px;letter-spacing:2px;color:#F8E9EE;border:1px solid rgba(246,231,176,.6);padding:4px 8px;white-space:nowrap;font-family:"JetBrains Mono",monospace}'+
-    '.updkick{font-size:10px;letter-spacing:3px;color:#D9829B;font-family:"JetBrains Mono",monospace;text-transform:uppercase}'+
-    '.updvbox{border:1px solid rgba(217,130,155,.35);background:rgba(255,255,255,.03);padding:12px 14px;display:flex;justify-content:space-between;align-items:flex-end}'+
-    '.updl{display:block;font-size:10px;letter-spacing:2px;color:#D9829B;margin-bottom:4px;font-family:"JetBrains Mono",monospace}'+
-    '.updvv{display:block;font-size:22px;font-weight:700;font-family:"JetBrains Mono",monospace;color:#D9829B}'+
-    '.upda{font-size:20px;color:#F8E9EE;padding-bottom:4px}'+
-    '.updfoot{font-size:10px;letter-spacing:2px;color:#D9829B;text-align:center;font-family:"JetBrains Mono",monospace}'+
-    '.updov .check{width:72px;height:72px;margin:0 auto;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,rgba(246,231,176,.25),transparent 70%);border:1px solid #F8E9EE}'+
-    '.updov .check svg{width:34px;height:34px;stroke:#F8E9EE;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:40;stroke-dashoffset:40;animation:updDraw .7s .2s ease forwards}'+
-    '@keyframes updDraw{to{stroke-dashoffset:0}}'+
-    '.updov h3{margin:0;font-size:20px;font-weight:800;color:#fff}'+
-    '.updov-pct{font-weight:800;color:#fff;font-size:18px;font-variant-numeric:tabular-nums}'+
-    '.updov-msg{margin:0;color:#F8E9EE;font-size:14px;line-height:1.6;max-width:300px}'+
-    '.updov-bar{width:170px;height:3px;border-radius:3px;background:rgb(255 255 255 / .14);overflow:hidden}'+
-    '.updov-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#A62E52,#fff);transition:width .15s linear}'+
-    '.updov-bar i.sweep{width:40%;transition:none;animation:updSweep 1.1s ease-in-out infinite}'+
-    '@keyframes updSweep{from{transform:translateX(-120%)}to{transform:translateX(320%)}}'+
-    '.updov-btn{min-width:230px;height:52px;padding:0 28px;border:0;background:linear-gradient(120deg,#F8E9EE 0%,#A8702A 100%);color:#3A0E1F;font:inherit;font-weight:800;font-size:17px;cursor:pointer;clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px)}'+
-    '.updov-x{position:absolute;top:12px;inset-inline-end:14px;background:none;border:0;color:#F8E9EE;font-size:28px;line-height:1;cursor:pointer;padding:4px 8px}'+
-    '.updov-ghost{background:none;border:0;color:#F8E9EE;font:inherit;font-weight:700;cursor:pointer;padding:6px}'+
-    '.updov-list{width:100%;max-width:320px;max-height:34vh;overflow:auto;text-align:right;font-size:13px;color:#F8E9EE;line-height:1.7}'+
-    '.updov-list b{color:#fff;font-size:15px}'+
-    '.updov-list ul{margin:4px 0 12px;padding-right:18px}';
-  document.head.appendChild(st);
-}
-/* نفس لوجو شاشة التحميل: الحروف بتتملي من تحت بموجة السائل حسب النسبة */
-function updLogo(pct){
-  var ghost=LD_LETTERS.map(function(d){return '<path d="'+d+'" fill="#A62E52" fill-opacity=".22" fill-rule="evenodd"/>';}).join('');
-  var lit=LD_LETTERS.map(function(d){return '<path d="'+d+'" fill="url(#updwg)" fill-rule="evenodd" clip-path="url(#updwc)"/>';}).join('');
-  return '<svg viewBox="0 0 1560 420" style="width:min(300px,80vw);height:auto;overflow:visible" aria-hidden="true"><defs>'+
-    '<linearGradient id="updwg" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#A62E52"/><stop offset="1" stop-color="#D9829B"/></linearGradient>'+
-    '<clipPath id="updwc"><path id="updwave" d="'+ldWaveD(pct,performance.now()/1000)+'"/></clipPath></defs>'+ghost+lit+'</svg>';
-}
-function updLoop(){
-  var w=document.getElementById('updwave');
-  if(!w)return;
-  w.setAttribute('d',ldWaveD(Math.max(0,Math.min(100,UPD.pct)),performance.now()/1000));
-  requestAnimationFrame(updLoop);
-}
-function updPendingItems(list){
-  return list.map(function(up){
-    return '<b>'+esc(up.title)+'</b> <span style="font-size:12px;color:#D9829B">الإصدار '+esc(up.ver)+'</span>'+
-      '<ul>'+(up.items||[]).map(function(i){return '<li>'+esc(i)+'</li>';}).join('')+'</ul>';
-  }).join('');
-}
-/* مهلة 5 دقايق بعد ما التحديث يظهر: في الفترة دي بيظهر شريط فوق بس، وبعدها الشاشة الإجبارية */
-var UPD_GRACE=5*60*1000;
-/* المهلة بتبدأ من أول مرة يظهر فيها التحديث في الجلسة دي (فتحة التطبيق)، مش من آخر مرة اتفتح فيها */
-window.UPD_GRACE_T=window.UPD_GRACE_T||{};
-
-function updTopCss(){
-  if(document.getElementById('updTopCss'))return;
-  var st=document.createElement('style');st.id='updTopCss';
-  st.textContent='.updtop{position:fixed;top:0;left:0;right:0;z-index:350;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 10px) 14px 10px;background:linear-gradient(90deg,#5C1A32,#3A0E1F);border-bottom:1px solid rgba(246,231,176,.35);color:#fff;font-size:14px;font-weight:700;box-shadow:0 8px 20px -10px #000}'+
-    '.updtop-t{min-width:0;line-height:1.5}'+
-    '.updtop-btn{flex:none;border:0;padding:7px 14px;background:#F8E9EE;color:#3A0E1F;font:inherit;font-weight:800;cursor:pointer;clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px)}';
-  document.head.appendChild(st);
-}
-function updLocalKey(kind,id){return 'khat-upd-'+kind+':'+(sessionCode()||'owner')+':'+id;}
-function updLocalSet(kind,id){try{localStorage.setItem(updLocalKey(kind,id),'1');}catch(e){}}
-function updLocalHas(kind,id){try{return localStorage.getItem(updLocalKey(kind,id))==='1';}catch(e){return false;}}
-function updSeenKey(){return 'updSeen:'+(sessionCode()||'owner');}
-function updSeenList(){var l=pref(updSeenKey(),[]);return Array.isArray(l)?l:[];}
-function updMarkSeen(id){updLocalSet('seen',id);var l=updSeenList().slice();if(l.indexOf(id)<0){l.push(id);setPref(updSeenKey(),l);}}
-/* الشريط اللي فوق: مش إجباري، بيتعرض مرة واحدة لكل تحديث، ويتقفل بـ × */
-function updTopBar(up){
-  if(document.getElementById('updOv'))return;
-  updTopCss();
-  var bar=document.getElementById('updTop');
-  if(!bar){
-    bar=document.createElement('div');bar.id='updTop';bar.className='updtop';bar.setAttribute('role','status');
-    bar.innerHTML='<span class="updtop-t"></span><span style="display:flex;gap:8px;align-items:center;flex:none">'+
-      '<button class="updtop-btn" data-act="updGo">تحديث الآن</button>'+
-      '<button class="updtop-btn" data-act="updSeenTop" aria-label="إغلاق" style="background:transparent;color:#fff;border:1px solid rgba(255,255,255,.5)">×</button></span>';
-    document.body.appendChild(bar);
-  }
-  bar.querySelector('.updtop-t').textContent='فيه تحديث جديد (الإصدار '+esc(up.ver)+')';
-  bar.querySelector('[data-act="updGo"]').setAttribute('data-id',up.id);
-  bar.querySelector('[data-act="updSeenTop"]').setAttribute('data-id',up.id);
-}
-/* الإشعار اللي بيظهر أول ما يفتح التطبيق */
-function updPrompt(){
-  var pend=updPendingList();
-  if(!pend.length||document.getElementById('updPrompt')||document.getElementById('updOv'))return;
-  updCss();
-  var ov=document.createElement('div');
-  ov.id='updPrompt';ov.className='updov';ov.setAttribute('role','alertdialog');ov.setAttribute('aria-modal','true');
-  var tried='';try{tried=sessionStorage.getItem('khat-upd-try')||'';}catch(e){}
-  var stale=!!tried&&pend.some(function(u){return u.id===tried;});
-  var msgHTML=stale?'<p class="updov-msg">النسخة الجديدة لسه مش متاحة على السيرفر، استنى دقيقة واضغط تاني</p>':'<p class="updov-msg">فيه تحديث إجباري، مش هتقدر تكمل الشغل قبل ما تحدّثه</p>';
-  ov.innerHTML=updLogo(100)+'<div class="updframe"><div class="updcard">'+'<div class="updrow"><span class="updtag">NEW ◆</span><span class="updkick">SYSTEM UPDATE REQUIRED</span></div>'+'<h3>لازم تحدّث التطبيق</h3>'+msgHTML+'<div class="updvbox"><div style="text-align:left"><span class="updl">LATEST</span><b class="updvv" style="color:#F8E9EE">'+esc(pend[0].ver)+'</b></div><span class="upda">←</span>'+'<div><span class="updl">CURRENT</span><b class="updvv">'+esc(updPrevVer(pend[0]))+'</b></div></div>'+'<div class="updov-list">'+updPendingItems(pend)+'</div>'+'<button class="updov-btn" data-act="updGo" data-id="'+esc(pend[0].id)+'">تحديث الآن</button>'+'<div class="updfoot">DATA IS SAFE · SYNCED TO DRIVE</div></div></div>';
-  document.body.appendChild(ov);
-}
-/* التحديث الإجباري: لو فيه تحديث ماتنفذش على الحساب، الشاشة دايماً بتقفل عليه (حتى لو اتنشر وإنت فاتح التطبيق) */
-if(!window.UPD_WATCH){window.UPD_WATCH=setInterval(function(){
-  if(authed()&&(!GD.on||GD.seeded))updAutoRecord();
-  var vin=document.getElementById('updVer');
-  if(vin&&!vin.dataset.auto){vin.dataset.auto='1';updLiveVer().then(function(v){var el=document.getElementById('updVer');if(v&&el)el.value=v;});}
-  if(!authed()||document.getElementById('updOv'))return;
-  if(window.UPD_COLD===undefined){
-    /* أول فتحة للتطبيق في الجلسة دي = فتحة باردة (كان مقفول). أي ريلود بعد كده مش باردة */
-    var warmBefore=false;try{warmBefore=sessionStorage.getItem('khat-warm')==='1';}catch(e){}
-    window.UPD_COLD=!warmBefore;
-    try{sessionStorage.setItem('khat-warm','1');}catch(e){}
-  }
-  if(!window.UPD_AUTH_T)window.UPD_AUTH_T=Date.now();/* وقت أول ما الدخول بيتحسب في الصفحة دي */
-  var pendNow=updPendingList();
-  if(!pendNow.length){var tb=document.getElementById('updTop');if(tb)tb.remove();return;}
-  if(!window.UPD_BUSY){
-    /* ما نعرضش أي تنبيه إلا لما الإصدار الجديد يكون موجود فعلاً على GitHub */
-    window.UPD_BUSY=true;
-    updLiveVer().then(function(v){
-      window.UPD_BUSY=false;
-      if(!v||verCmp(v,updLatestVer())<0)return;
-      var up=pendNow[0];
-      if(window.UPD_COLD){
-        /* فتحة باردة: شاشة إجبارية على طول، ومفيش زرار إغلاق */
-        var t1=document.getElementById('updTop');if(t1)t1.remove();
-        if(!document.getElementById('updPrompt'))updPrompt();
-        return;
-      }
-      /* فتحة عادية: يتعرض مرة واحدة بس */
-      if(updSeenList().indexOf(up.id)>-1||updLocalHas('seen',up.id))return;
-      updTopBar(up);
-    });
-  }
-},2000);}
-/* تحميل الصفحة من GitHub بنسبة فعلية، وبيرجّع النص كامل عشان نقرا منه الإصدار */
-var UPD_SIZE=600000;
-function downloadLive(onProg){
-  return fetch('index.html?t='+Date.now(),{cache:'no-store'}).then(function(res){
-    if(!res.ok)throw new Error('http '+res.status);
-    /* الحجم الحقيقي من السيرفر لو الملف مش مضغوط؛ لو مضغوط بنستخدم تقدير */
-    var enc=(res.headers.get('content-encoding')||'').toLowerCase();
-    var len=parseInt(res.headers.get('content-length')||'',10);
-    var total=((!enc||enc==='identity')&&len>0)?len:UPD_SIZE;
-    if(!res.body||!window.ReadableStream){onProg(100);return res.text();}
-    var reader=res.body.getReader(),chunks=[],got=0;
-    var pump=function(){return reader.read().then(function(r){
-      if(r.done)return;
-      chunks.push(r.value);got+=r.value.length;
-      onProg(Math.min(99,got/total*100));
-      return pump();
-    });};
-    return pump().then(function(){onProg(100);return new Blob(chunks).text();});
-  });
-}
-/* الإصدار اللي شغال على GitHub دلوقتي (بيتقري من الملف نفسه، ومتخزن 30 ثانية) */
-function updLiveVer(){
-  var c=window.UPD_LIVE;
-  if(c&&Date.now()-c.t<30000)return Promise.resolve(c.v);
-  /* HEAD الأول: لو الملف ماتغيرش (نفس الـ ETag) بنرجّع الإصدار المحفوظ من غير تحميل */
-  return fetch('index.html?t='+Date.now(),{method:'HEAD',cache:'no-store'}).then(function(r){
-    var tag=r.ok?(r.headers.get('etag')||r.headers.get('last-modified')||''):'';
-    if(tag&&c&&c.tag===tag){window.UPD_LIVE={v:c.v,t:Date.now(),tag:tag};return c.v;}
-    return downloadLive(function(){}).then(function(txt){
-      var m=/var APP_VERSION='([\d.]+)'/.exec(txt);
-      var v=m?m[1]:'';
-      window.UPD_LIVE={v:v,t:Date.now(),tag:tag};
-      return v;
-    });
-  }).catch(function(){return '';});
-}
-/* التحديث: بننزّل الكود من GitHub بنسبة حقيقية، ولو الإصدار اللي نزل لسه قديم بنعيد المحاولة لوحدنا */
-function updStart(id){
-  var up=updFind(id);
-  if(!up||document.getElementById('updOv'))return;
-  try{localStorage.setItem('khat-upd-from:'+id,APP_VERSION);}catch(e){}
-  updCss();
-  var tb0=document.getElementById('updTop');if(tb0)tb0.remove();
-  var $=function(x){return document.getElementById(x);};
-  var ov=document.createElement('div');
-  ov.id='updOv';ov.className='updov';ov.setAttribute('role','alertdialog');ov.setAttribute('aria-modal','true');
-  ov.innerHTML=updLogo(0)+'<div class="updframe"><div class="updcard">'+'<div class="updrow"><span class="updtag">INSTALLING</span><span class="updkick">'+esc(up.ver)+'</span></div>'+'<div class="updov-pct" id="updPct">0%</div>'+'<h3 id="updT">جاري تحميل التحديث</h3>'+'<div class="updov-bar"><i id="updBar"></i></div>'+'<p class="updov-msg" id="updS">الإصدار '+esc(up.ver)+'</p><p class="updov-msg" id="updEta"></p><div id="updAct"></div>'+'<div class="updfoot">متقفلش التطبيق لحد ما التثبيت يخلص</div></div></div>';
-    document.body.appendChild(ov);
-  UPD.pct=0;updLoop();
-  var dur=up.dur||30,t0=Date.now();
-  var fmt=function(x){return String(Math.floor(x/60)).padStart(2,'0')+':'+String(x%60).padStart(2,'0');};
-  var etaWait=false;/* الوقت المتوقع بيظهر بس وإحنا مستنيين النسخة الجديدة تتنشر، ويختفي وقت التحميل والتثبيت */
-  var eta=function(){
-    var el=$('updEta');
-    if(!el){clearInterval(etaT);return;}
-    if(!etaWait){el.textContent='';return;}
-    var left=Math.max(0,dur-Math.floor((Date.now()-t0)/1000));
-    el.textContent=left>0?'الوقت المتوقع للتحديث: '+fmt(left):'أوشك على الانتهاء...';
-  };
-  var etaT=setInterval(eta,1000);eta();
-  var setPct=function(p){
-    p=Math.max(0,Math.min(100,p));UPD.pct=p;
-    if($('updBar')){$('updBar').className='';$('updBar').style.width=p+'%';}
-    if($('updPct'))$('updPct').textContent=Math.round(p)+'%';
-  };
-  var setMsg=function(t,s){if($('updT'))$('updT').textContent=t;if($('updS'))$('updS').textContent=s;};
-  var install=function(){
-    etaWait=false;eta();
-    setMsg('جاري تثبيت التحديث','متقفلش الصفحة لحد ما التثبيت يخلص');
-    setPct(100);
-    var bar=$('updBar');bar.style.width='';bar.className='sweep';
-    setTimeout(function(){
-      if(!$('updOv'))return;
-      bar.className='';bar.style.width='100%';
-      UPD.pct=100;
-      ov.innerHTML=updInstallDoneHTML(up,id);
-    },1500);
-  };
-  var attempt=function(){
-    if(!$('updOv'))return;
-    etaWait=false;eta();
-    setPct(0);setMsg('جاري تحميل التحديث','الإصدار '+up.ver);
-    downloadLive(setPct).then(function(txt){
-      if(!$('updOv'))return;
-      var m=/var APP_VERSION='([\d.]+)'/.exec(txt);
-      var live=m?m[1]:'';
-      if(!live||verCmp(live,up.ver)<0){
-        setPct(0);
-        setMsg('برجاء الانتظار','برجاء عدم الخروج من واجهة التطبيق لضمان التحديث بشكل صحيح');
-        etaWait=true;eta();
-        setTimeout(attempt,15000);
-        return;
-      }
-      install();
-    }).catch(function(){
-      if(!$('updOv'))return;
-      setPct(0);
-      setMsg('تعذّر بدء التحميل','برجاء الانتظار داخل شاشة التطبيق لحين الانتهاء');
-      etaWait=true;eta();
-      setTimeout(attempt,10000);
-    });
-  };
-  attempt();
-}
-/* الإصدار السابق: الإصدار اللي الجهاز كان شغال عليه قبل ما يبدأ التحديث، ولو مش متسجل بناخد أقرب إصدار أقدم منشور */
-function updPrevVer(up){
-  if(up.prev&&/^\d+(\.\d+){0,2}$/.test(String(up.prev)))return String(up.prev);
-  var f='';try{f=localStorage.getItem('khat-upd-from:'+up.id)||'';}catch(e){}
-  if(f&&verCmp(f,up.ver)!==0)return f;
-  var older=updList().filter(function(u){return verCmp(u.ver,up.ver)<0;}).sort(function(a,b){return verCmp(b.ver,a.ver);});
-  return older.length?String(older[0].ver):(f||up.ver);
-}
-/* كارت نجاح التثبيت: بيظهر داخل شاشة التحديث بعد ما التثبيت يخلص، وزرار تمام بيعيد تشغيل التطبيق */
-function updInstallDoneHTML(up,id){
-  return '<div class="check" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>'+
-    '<div class="updframe"><div class="updcard">'+
-    '<div class="updrow" style="justify-content:center"><span class="updtag">UPDATE COMPLETE</span></div>'+
-    '<h3>تم تثبيت التحديث بنجاح</h3>'+
-    '<p class="updov-msg">الإصدار <span style="color:#F8E9EE">'+esc(up.ver)+'</span> اتثبّت على جهازك.</p>'+
-    '<div class="updvbox"><div style="text-align:left"><span class="updl">NOW</span><b class="updvv" style="color:#F8E9EE">'+esc(up.ver)+'</b></div><span class="upda">←</span>'+
-    '<div><span class="updl">PREVIOUS</span><b class="updvv">'+esc(updPrevVer(up))+'</b></div></div>'+
-    '<div class="updov-list" style="text-align:center"><b>'+esc(up.title)+'</b></div>'+
-    '<p class="updov-msg" style="font-size:13px">التحسينات الجديدة هتشتغل بعد إعادة تشغيل التطبيق.</p>'+
-    '<div id="updAct"><button class="updov-btn" data-act="updFinish" data-id="'+esc(id)+'">تمام</button></div>'+
-    '<div class="updfoot">DATA IS SAFE · SYNCED TO DRIVE</div></div></div>';
-}
-/* ضغطة تم: بنعلّم إن المحاولة اتعملت، وبعدين بنعمل تحديث حقيقي للصفحة (مسح الكاش وتحميل الكود من GitHub).
-   التسجيل على الحساب بيحصل تلقائي بعد ما الكود الجديد يشتغل فعلاً */
-function updFinish(id){
-  try{sessionStorage.setItem('khat-upd-try',id);}catch(e){}
-  updLocalSet('done',id);
-  var a=document.getElementById('updAct');
-  if(a)a.innerHTML='<p class="updov-msg">جاري إعادة تشغيل التطبيق...</p>';
-  setTimeout(deepRefresh,600);
-}
 /* أي جدول داخل تبويب الإعدادات بيتقفل ويتفتح */
 function foldTables(html,pfx){
   var src=String(html),n=0;
@@ -4119,7 +3701,7 @@ function settingsView(){
   var pairs=[
     [hoursCardHTML(),'hours'],[usersCardHTML(),'users'],[permsCardHTML(),'perms'],[seasonsCardHTML(),'seasons'],[boxTplFormHTML(),'boxtpl'],
     [securityCardHTML(),'security'],[printerCardHTML(),'printer'],[monthsHTML(),'months'],
-    [gdCardHTML()+backupCardHTML(),'gd'],[updatesCardHTML(),'updates'],[installHTML(),'install']
+    [gdCardHTML()+backupCardHTML(),'gd'],[installHTML(),'install']
   ].filter(function(x){return x[0]&&String(x[0]).trim();});
   var secs=pairs.map(function(x){return x[0];});
   var fine=footFine();
@@ -4140,24 +3722,7 @@ function footFine(){
   return '<div class="fine"><span>الحفظ تلقائي على جوجل درايف · نسخة '+APP_BUILD+' · المجموعات والتعبئة الجديدة</span><button class="btn ghost sm" data-act="logout">تسجيل خروج</button></div>';
 }
 
-/* ===== تحديث النظام: زرار تحديث عميق في الهيدر + ورقة إجبارية قبل الدخول لو فيه نسخة أحدث ===== */
 var APP_BUILD='20261125-1330';
-/* بعد أي تحديث: لو النسخة اتغيرت، نبلّغ المستخدم إن الأيقونة على الشاشة الرئيسية ممكن تفضل قديمة لحد ما يعيد إضافة التطبيق */
-(function(){
-  var KEY='khat-build-seen';
-  window.addEventListener('load',function(){
-    setTimeout(function(){
-      try{
-        var prev=localStorage.getItem(KEY);
-        if(prev===null){localStorage.setItem(KEY,APP_BUILD);return;}
-        if(prev!==APP_BUILD){
-          toast('التطبيق اتحدّث. لو الأيقونة على الشاشة الرئيسية لسه قديمة، امسح الاختصار وضيفه تاني');
-          localStorage.setItem(KEY,APP_BUILD);
-        }
-      }catch(e){}
-    },2500);
-  });
-})();
 function deepRefresh(){
   var go=function(){location.replace(location.pathname+'?v='+Date.now()+(location.hash||''));};
   try{
@@ -4167,64 +3732,13 @@ function deepRefresh(){
       .then(go,go);
   }catch(e){go();}
 }
-/* فحص التحديث: HEAD بس (بدون تحميل الملف كله)، ومقارنة الـ ETag بالقيمة اللي اتسجلت قبل كده */
-function updCheck(){
-  /* متوقف: الإصدار الجديد بيتعرض للحسابات بس بعد نشره من تبويب التحديثات، مش أول ما الملف يترفع على GitHub */
-  return;
-  fetch('index.html',{method:'HEAD',cache:'no-store'}).then(function(r){
-    if(!r.ok)return;
-    var v=r.headers.get('etag')||r.headers.get('last-modified');
-    if(!v)return;
-    var old=null;try{old=localStorage.getItem('khat-build');}catch(e){}
-    if(!old){try{localStorage.setItem('khat-build',v);}catch(e){}return;}
-    if(old!==v){try{localStorage.setItem('khat-build',v);}catch(e){}window.UPD_NEEDED=true;render();}
-  }).catch(function(){});
-}
-function updOverlay(){
-  if(!window.UPD_NEEDED)return '';
-  setTimeout(function(){updLiveVer().then(function(v){var el=document.getElementById('updLatest');if(el&&v)el.textContent=v;});},0);
-  return '<div class="updsys" role="alertdialog" aria-modal="true" aria-label="تحديث التطبيق"><style>'+
-    '.updsys{position:fixed;inset:0;z-index:300;display:grid;place-items:center;padding:20px;background:rgb(58 14 31 / .92);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);font-family:Cairo,system-ui,sans-serif;color:#FBF6F4}'+
-    '.updsys::before{content:"";position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(rgba(194,85,122,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(194,85,122,.06) 1px,transparent 1px);background-size:34px 34px}'+
-    '.updsys .updcard{position:relative;width:min(92vw,350px);box-sizing:border-box;padding:1px;background:linear-gradient(135deg,#D9829B 0%,#A62E52 35%,rgba(246,231,176,.7) 70%,#A62E52 100%);clip-path:polygon(28px 0,100% 0,100% calc(100% - 28px),calc(100% - 28px) 100%,0 100%,0 28px)}'+
-    '.updsys .updin{padding:24px 22px 20px;background:linear-gradient(170deg,rgba(92,26,50,.97),rgba(58,14,31,.99));clip-path:polygon(27px 0,100% 0,100% calc(100% - 27px),calc(100% - 27px) 100%,0 100%,0 27px);display:flex;flex-direction:column;gap:12px;text-align:center}'+
-    '.updsys .upk{font-family:"JetBrains Mono",monospace;font-size:9.5px;letter-spacing:1.6px;color:rgba(230,182,192,.8);text-transform:uppercase}'+
-    '.updsys .uprow{display:flex;align-items:center;justify-content:space-between}'+
-    '.updsys .upnew{font-family:"JetBrains Mono",monospace;font-size:10px;letter-spacing:1.4px;color:#F8E9EE;border:1px solid rgba(246,231,176,.5);padding:4px 8px}'+
-    '.updsys h3{margin:14px 0 0;font-size:24px;font-weight:800;color:#fff}'+
-    '.updsys p{margin:0;font-size:14px;line-height:1.7;color:rgba(251,246,244,.7)}'+
-    '.updsys .upcmp{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;padding:14px;border:1px solid rgba(230,182,192,.2);background:rgba(166,46,82,.07);text-align:start}'+
-    '.updsys .upv{margin-top:6px;font-family:"JetBrains Mono",monospace;font-size:20px;font-weight:700;color:#FBF6F4}'+
-    '.updsys .upv.new{color:#F8E9EE}'+
-    '.updsys .uparr{color:#F8E9EE;font-size:18px}'+
-    '.updsys .upbar{height:6px;background:rgba(230,182,192,.16);clip-path:polygon(4px 0,100% 0,calc(100% - 4px) 100%,0 100%)}'+
-    '.updsys .btn.upbtn{height:54px;min-height:54px;border:0;border-radius:0;font-size:16px;font-weight:800;background:linear-gradient(120deg,#F8E9EE 0%,#B8355C 100%)!important;color:#3A0E1F!important;box-shadow:none!important;margin-top:4px;clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px)}'+
-    '.updsys .upfoot{font-family:"JetBrains Mono",monospace;font-size:10px;letter-spacing:1.2px;color:rgba(251,246,244,.45)}'+
-    '</style><div class="updcard"><div class="updin">'+
-    '<div class="uprow"><span class="upk">SYSTEM UPDATE</span><span class="upnew"><i style="width:6px;height:6px;background:#F8E9EE;display:inline-block;transform:rotate(45deg);margin-inline-end:6px"></i>NEW</span></div>'+
-    '<h3>فيه تحديث جديد للتطبيق</h3>'+
-    '<p>لازم تحدّث عشان تكمل بأحدث التحسينات والإصلاحات.</p>'+
-    '<div class="upcmp"><div style="text-align:start"><div class="upk">CURRENT</div><div class="upv" dir="ltr">'+esc(APP_VERSION)+'</div></div>'+
-    '<span class="uparr" aria-hidden="true">→</span>'+
-    '<div style="text-align:end"><div class="upk">LATEST</div><div class="upv new" id="updLatest" dir="ltr">'+esc((window.UPD_LIVE&&UPD_LIVE.v)||'…')+'</div></div></div>'+
-    '<div><div class="upbar" aria-hidden="true"></div><div class="upfoot" style="margin-top:8px;text-align:end">READY · 0%</div></div>'+
-    '<button class="btn upbtn" data-act="deepRefresh">تحديث الآن</button>'+
-    '<p class="upfoot">DATA IS SAFE · SYNCED TO DRIVE</p>'+
-    '</div></div></div>';
-}
 function deepBtn(){return '<button class="btn ghost sm themebtn" data-act="deepRefresh" aria-label="تحديث عميق للصفحة" title="تحديث عميق للصفحة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button>';}
 /* زرار الدخول + زرار البصمة جنبه (بيظهر بس لو البصمة متفعلة على الجهاز ده) */
 function loginBtnsHTML(){
-  var bio=bioSupported()&&!!localStorage.getItem(BIO_KEY);
-  var fp='<button class="bioFp" data-act="bioGo" aria-label="الدخول بالبصمة" title="الدخول بالبصمة"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/><path d="M2 12a10 10 0 0 1 18-6"/><path d="M2 16h.01"/><path d="M21.8 16c.2-2 .131-5.354 0-6"/><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/><path d="M8.65 22c.21-.66.45-1.32.57-2"/><path d="M9 6.8a6 6 0 0 1 9 5.2v2"/></svg><span>الدخول بالبصمة</span></button>';
   var lbtn=U.lbusy?'<button class="btn block" data-act="login" disabled>جاري الدخول...</button>':'<button class="btn block" data-act="login">دخول</button>';
-  var lbtnKeep=U.lpadNative?lbtn:'';
-  return '<style>.bioRow{display:flex;gap:10px;align-items:center;width:100%}.bioRow .bioFp{flex:0 0 56px;width:56px;max-width:56px;height:56px}'+
-    '.bioFp{flex:0 0 auto;width:100%;height:56px;border:0;border-radius:0;padding:0;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;color:#A62E52;font:800 16px/1 Cairo,system-ui,sans-serif;background:#fff;border:1.5px solid #E7C3CF;box-sizing:border-box;transition:transform .15s ease}.bioFp:active{transform:scale(.96)}.bioFp:focus-visible{outline:2px solid #fff;outline-offset:3px}</style>'+
-    '<div class="bioRow">'+lbtnKeep+fp+'</div>';
+  var fp='<button class="bioFp" data-act="bioGo" aria-label="الدخول بالبصمة" title="الدخول بالبصمة"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/><path d="M2 12a10 10 0 0 1 18-6"/><path d="M2 16h.01"/><path d="M21.8 16c.2-2 .131-5.354 0-6"/><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/><path d="M8.65 22c.21-.66.45-1.32.57-2"/><path d="M9 6.8a6 6 0 0 1 9 5.2v2"/></svg><span>الدخول بالبصمة</span></button>';
+  return '<div class="bioRow">'+lbtn+fp+'</div>';
 }
-/* لوحة أرقام مخصصة لشاشة الدخول بس: بتكتب في خانة الرقم السري، والزرار اللي تحتها بيبدّل بينها وبين كيبورد الجهاز */
-/* نقط بتوضح عدد الأرقام اللي اتكتبت: 4 على الأقل، ولو الباسورد أطول بتزيد */
 /* تحق أمان بعد الرقم السري الصح: 3 خطوات بنفس شكل تحقق الاسترجاع، وبعدها يفتح التطبيق */
 function lvRun(fn){
   var bio=!!window.LV_BIO;window.LV_BIO=false;
@@ -4285,24 +3799,8 @@ function lvRun(fn){
   setTimeout(function(){set('lvS3','done','تم');bar(100,3);},1700);
   setTimeout(function(){ov.remove();fn();},2200);
 }
-function pinDotsInner(n){var c=Math.min(8,Math.max(4,n)),h='';for(var i=0;i<c;i++)h+='<span class="pd'+(i<n?' on':'')+'"></span>';return h;}
-var pinAutoT=null;
-function padHTML(){
-  var css='<style>.lpad{width:100%;max-width:360px;margin:28px auto 0;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.lpad button{height:58px;border-radius:999px;border:1px solid #EADBD4;background:#fff;color:#3B1A26;font:700 22px/1 var(--mono,monospace),system-ui,sans-serif;cursor:pointer;transition:transform .12s ease,background .2s ease;-webkit-tap-highlight-color:transparent}.lpad button[aria-label="مسح"]{font-size:20px}.lpad button:active{transform:scale(.94);background:rgba(166,46,82,.08)}.lpad .lp-sm{font-size:15px}.pdots{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:16px;pointer-events:none}.pd{width:14px;height:14px;border-radius:50%;border:2px solid rgb(255 255 255 / .45);transition:background .15s,transform .15s,box-shadow .15s}.pd.on{background:#fff;border-color:#fff;transform:scale(1.1);box-shadow:0 0 10px rgb(255 255 255 / .7)}</style>';
-  if(U.lpadNative)return css+'<div class="lpad" style="grid-template-columns:1fr"><button type="button" class="lp-sm" data-act="padMode">لوحة الأرقام</button></div>';
-  var k=function(n){return '<button type="button" data-act="padKey" data-k="'+n+'">'+n+'</button>';};
-  return css+'<div class="lpad" dir="ltr">'+k(1)+k(2)+k(3)+k(4)+k(5)+k(6)+k(7)+k(8)+k(9)+
-    '<span></span>'+k(0)+
-    '<button type="button" data-act="padKey" data-k="del" aria-label="مسح">&#9003;</button></div>';
-}
-/* كيبورد الكمبيوتر: الأرقام والـ Backspace بيشتغلوا في اللوحة وهي شغالة */
-document.addEventListener('keydown',function(e){
-  var el=document.getElementById('lpin');
-  if(!el||!el.readOnly||U.lpadNative)return;
-  if(!/^[0-9]$/.test(e.key)&&e.key!=='Backspace')return;
-  e.preventDefault();
-  ACT.padKey({k:e.key==='Backspace'?'del':e.key});
-});
+/* الرقم السري بيتكتب في خانة عادية، وبنحفظ القيمة عشان ماتتمسحش لو الشاشة اتعادت رسمها */
+document.addEventListener('input',function(e){if(e.target&&e.target.id==='lpin')U.lpinVal=e.target.value;});
 function loginHTML(){
   if(U.reset)return resetHTML();
   var err=U.loginErr?'<div class="note">'+U.loginErr+'</div>':'';
@@ -4314,8 +3812,7 @@ function loginHTML(){
     return '<main class="login" dir="rtl" lang="ar"><div class="lcard">'+logo+'<p class="meta">'+msg+'</p>'+(GD.on?'':gbtn)+'</div></main>';
   }
   return '<main class="login" dir="rtl" lang="ar"><div class="lcard">'+logo+'<p class="meta">سجّل دخولك عشان تكمل</p>'+err+
-    '<div class="fld"><label for="lpin" style="display:block;text-align:center;font-size:11px!important;letter-spacing:1.6px;color:#8E7C83!important">أدخل الرقم السري</label><div style="position:relative;height:14px;margin-top:20px"><input id="lpin" type="text" '+(U.lpadNative?'inputmode="text"':'readonly inputmode="none"')+' autocomplete="off" value="'+esc(U.lpinVal||'')+'" style="opacity:0;caret-color:transparent;display:block;width:100%;height:14px;padding:0;border:0" autofocus><div class="pdots" id="pdots">'+pinDotsInner((U.lpinVal||'').length)+'</div></div></div>'+
-    padHTML()+
+    '<div class="fld"><label for="lpin">أدخل الرقم السري أو الباسورد</label><input id="lpin" type="password" autocomplete="current-password" value="'+esc(U.lpinVal||'')+'" autofocus></div>'+
     loginBtnsHTML()+
     '<button class="btn ghost sm block" data-act="resetOpen" style="height:46px;min-height:46px;font-size:14px;font-weight:600;margin-top:10px">نسيت كلمة السر؟</button><div class="fx-login-foot">ENCRYPTED · SYNCED TO DRIVE</div></div></main>'+(U.cardOffPop?cardOffPopupHTML('data-act="cardOffClose"'):'');
 }
@@ -4597,89 +4094,12 @@ function bioPromptHTML(){
 function gdStage(t,pct){
   GD.stage=t;if(pct!=null)GD.pct=Math.max(GD.pct||0,Math.min(100,pct));
   var el=document.getElementById('ldMsg');if(el)el.textContent=t;
-  ldSmoothStart();
 }
-/* شاشة التحميل: موجة السائل داخل حروف الشعار، والنسبة بتتحكم في مستوى الموجة */
-var LD_LETTERS=["M65 70 H475 C535 70 570 105 570 155 C570 205 535 235 475 235 H250 L165 350 H65 L200 180 H465 C480 180 490 170 490 155 C490 140 480 130 465 130 H120 Z","M250 252 H420 L590 350 H420 Z","M610 70 H700 L820 190 L940 70 H1030 V350 H940 V165 L820 285 L700 165 V350 H610 Z","M1050 70 H1160 L1270 165 L1380 70 H1490 L1320 250 V350 H1220 V250 Z"];
-var LD_RUN=false;
-function ldWaveD(p,t){
-  if(p>=100)return 'M0 0 H1600 V600 H0 Z';
-  var top=352-(p/100)*290, amp=14*(1-p/100)+3, d='M40 360 L40 '+top.toFixed(2)+' ';
-  for(var x=40;x<=1520;x+=28){
-    var y=top+amp*Math.sin(x*0.017+t*4)+amp*0.5*Math.sin(x*0.031-t*2.6);
-    d+='L'+x+' '+y.toFixed(2)+' ';
-  }
-  return d+'L1520 360 Z';
-}
-function ldFrame(){
-  var w=document.getElementById('ldWave');
-  if(!w){LD_RUN=false;return;}
-  w.setAttribute('d',ldWaveD(Math.max(0,Math.min(100,GD.pct||0)),performance.now()/1000));
-  requestAnimationFrame(ldFrame);
-}
-function ldStart(){if(!LD_RUN){LD_RUN=true;requestAnimationFrame(ldFrame);}}
-/* الحلقة الذهبية حوالين الشعار: طولها وطرفها المضيء بيتحكموا بنسبة التحميل نفسها */
-/* الحركة الناعمة: القيمة المعروضة بتقرب من نسبة التحميل فريم بفريم، والشريط والحلقة بيتحدّثوا معاها */
-var LD_SM={on:false,shown:0};
-function ldSmoothTick(){
-  var bf=document.getElementById('ldBarFill');
-  if(!bf){LD_SM.on=false;return;}
-  var tgt=Math.max(0,Math.min(100,GD.pct||0));
-  LD_SM.shown+=(tgt-LD_SM.shown)*0.1;
-  var settled=Math.abs(tgt-LD_SM.shown)<0.02;
-  if(settled)LD_SM.shown=tgt;
-  var v=LD_SM.shown,r=Math.round(v)+'%';
-  bf.style.width=v.toFixed(2)+'%';
-  var p=document.getElementById('ldPct');if(p)p.textContent=r;
-  var pl=document.getElementById('ldPctLbl');if(pl)pl.textContent=r;
-  ldRingSet(v);
-  if(settled){LD_SM.on=false;return;}
-  requestAnimationFrame(ldSmoothTick);
-}
-function ldSmoothStart(){
-  if(LD_SM.on)return;
-  LD_SM.on=true;
-  requestAnimationFrame(ldSmoothTick);
-}
-function ldRingHTML(p){
-  var R=85,C=2*Math.PI*R;p=Math.max(0,Math.min(100,p));
-  var t=2*Math.PI*p/100,dx=100+R*Math.cos(t),dy=100+R*Math.sin(t);
-  return '<svg aria-hidden="true" viewBox="0 0 200 200" style="position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);overflow:visible">'+
-    '<defs><linearGradient id="ldRg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F8E9EE"/><stop offset="1" stop-color="#A8702A"/></linearGradient></defs>'+
-    '<circle cx="100" cy="100" r="'+R+'" fill="none" stroke="rgba(246,231,176,.14)" stroke-width="3"/>'+
-    '<circle id="ldArc" cx="100" cy="100" r="'+R+'" fill="none" stroke="url(#ldRg)" stroke-width="3" stroke-linecap="round" stroke-dasharray="'+C.toFixed(2)+'" stroke-dashoffset="'+(C*(1-p/100)).toFixed(2)+'" style="filter:drop-shadow(0 0 6px rgba(246,231,176,.7))"/>'+
-    '<circle id="ldDot" cx="'+dx.toFixed(2)+'" cy="'+dy.toFixed(2)+'" r="4" fill="#F8E9EE" style="display:'+(p<=0.5?'none':'block')+';filter:drop-shadow(0 0 6px #F8E9EE)"/>'+
-    '</svg>';
-}
-function ldRingSet(p){
-  var R=85,C=2*Math.PI*R;p=Math.max(0,Math.min(100,p));
-  var a=document.getElementById('ldArc'),d=document.getElementById('ldDot');
-  if(a)a.setAttribute('stroke-dashoffset',(C*(1-p/100)).toFixed(2));
-  if(d){var t=2*Math.PI*p/100;d.setAttribute('cx',(100+R*Math.cos(t)).toFixed(2));d.setAttribute('cy',(100+R*Math.sin(t)).toFixed(2));d.style.display=p<=0.5?'none':'block';}
-}
-function loaderHTML(dark){
+/* لو المزامنة الأولى وقعت أو محتاجة تأكيد من جوجل: بنعرض السبب وزرار المحاولة بس */
+function syncGateHTML(){
   var failed=!!GD.err&&!GD.busy;
-  var msg=failed?String(GD.err):(GD.needTap?'محتاج تأكيد من جوجل':(GD.stage||'جاري تحميل البيانات من جوجل درايف…'));
-  var pct=Math.round(GD.pct||0);
-  var showMsg=failed||GD.needTap;
-  return '<div dir="rtl" style="position:fixed;inset:0;width:100%;height:100%;box-sizing:border-box;padding:0 28px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(90% 55% at 50% 42%,rgba(166,46,82,.42) 0%,rgba(166,46,82,0) 70%),#4A1426;color:#FBF6F4;font-family:Cairo,system-ui,sans-serif;overflow:hidden">'+
-    '<div aria-hidden="true" style="position:absolute;inset:0;background-image:linear-gradient(rgba(194,85,122,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(194,85,122,.07) 1px,transparent 1px);background-size:34px 34px;-webkit-mask-image:radial-gradient(70% 50% at 50% 45%,#000 30%,transparent 100%);mask-image:radial-gradient(70% 50% at 50% 45%,#000 30%,transparent 100%)"></div>'+
-    '<div style="position:relative;width:200px;height:200px;display:grid;place-items:center">'+
-      '<div aria-hidden="true" style="position:absolute;inset:0;border-radius:50%;border:1px dashed rgba(230,182,192,.35)"></div>'+
-      ldRingHTML(GD.pct||0)+
-      '<div aria-hidden="true" style="position:absolute;inset:34px;border-radius:50%;background:radial-gradient(circle,rgba(166,46,82,.55),rgba(166,46,82,0) 70%)"></div>'+
-      '<svg viewBox="150 135 415 500" role="img" aria-label="RM" style="position:relative;width:96px;height:auto;filter:drop-shadow(0 0 14px rgba(194,85,122,.7))"><defs><linearGradient id="ldgM" x1="0" y1="0" x2="0.85" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#FBF6F4"/></linearGradient></defs><g fill="url(#ldgM)" fill-rule="evenodd"><path d="M378 144 L354 154 335 162 314 171 298 178 275 189 255 196 192 223 182 229 338 301 355 316 362 327 371 346 377 365 380 388 382 422 380 427 379 439 373 455 365 466 356 475 341 484 326 487 329 503 344 540 350 556 362 586 368 602 380 627 413 615 415 389 421 390 427 414 431 436 437 461 443 483 449 508 455 532 460 547 467 579 474 592 486 586 509 577 516 528 522 493 524 478 530 449 533 427 536 402 542 375 545 345 549 330 553 331 554 349 554 559 573 551 581 548 582 253 581 229 563 222 548 216 537 211 509 199 497 194 481 187 465 180 453 175 428 163 419 160 387 145Z M293 212 L305 207 319 208 330 218 345 224 368 235 389 242 400 247 419 256 436 263 451 268 469 283 473 294 479 348 485 376 485 275 476 264 429 244 411 235 387 223 365 214 351 211 337 201 338 195 356 187 369 191 381 202 398 208 447 230 465 238 482 247 497 253 508 270 505 369 500 421 497 458 496 495 492 505 488 503 482 474 479 458 470 412 467 397 455 335 452 319 450 307 444 293 436 286 404 273 391 267 361 253 341 244 320 235 301 232 289 223 290 216Z"/><path d="M217 321 L216 396 239 407 267 418 289 422 304 418 312 405 312 385 305 367 293 354 284 349 267 342 230 325Z"/><path d="M217 457 L216 560 239 571 267 581 291 592 299 595 287 560 279 542 267 511 254 474 243 468 235 463Z"/></g></svg>'+
-    '</div>'+
-    '<div style="margin-top:34px;text-align:center"><div style="font-size:22px;font-weight:800">جاري تحميل البيانات</div><div style="margin-top:8px;font-family:var(--mono,monospace);font-size:11px;letter-spacing:1.8px;color:rgba(230,182,192,.85)">SYNCING WITH DRIVE</div></div>'+
-    '<div style="margin-top:30px;width:100%;max-width:280px">'+
-      '<div role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct+'" aria-label="نسبة التحميل" style="height:6px;background:rgba(230,182,192,.16);position:relative;clip-path:polygon(4px 0,100% 0,calc(100% - 4px) 100%,0 100%)"><span id="ldBarFill" style="position:absolute;left:0;top:0;bottom:0;width:'+pct+'%;background:linear-gradient(90deg,#A62E52,#F8E9EE);box-shadow:0 0 14px rgba(246,231,176,.6)"></span></div>'+
-      '<div style="margin-top:10px;display:flex;justify-content:space-between;font-family:var(--mono,monospace);font-size:11px;letter-spacing:1.4px;color:rgba(251,246,244,.6)"><span>LOADING</span><span id="ldPctLbl">'+pct+'%</span></div>'+
-    '</div>'+
-    '<span id="ldPct" style="display:none">'+pct+'%</span>'+
-    '<div id="ldMsg" style="margin-top:14px;color:#F8E9EE;font-size:12px;max-width:300px;opacity:.75;text-align:center;display:'+(showMsg?'block':'none')+'">'+esc(msg)+'</div>'+
-    (showMsg?'<button class="btn" data-act="loaderRetry" style="margin-top:12px">حاول تاني</button>':'')+
-    '<div style="position:absolute;bottom:34px;left:0;right:0;text-align:center;font-family:var(--mono,monospace);font-size:10px;letter-spacing:2px;color:rgba(251,246,244,.4)">RMY PRO · v'+APP_VERSION+'</div>'+
-  '</div>';
+  if(!failed&&!GD.needTap)return '';
+  return '<div dir="rtl" style="position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;background:#F4EDE7;color:#3B1A26;font-family:Cairo,system-ui,sans-serif"><div style="font-weight:800;font-size:16px">'+esc(failed?String(GD.err):'محتاج تأكيد من جوجل')+'</div><button class="btn" data-act="loaderRetry">حاول تاني</button></div>';
 }
 /* رسالة "مفيش إنترنت": بتظهر بس لما الاتصال يقع فعلاً وإنت جوه التطبيق (مش لما ترجع للشاشة) */
 function netBanner(show){
@@ -4741,15 +4161,14 @@ function render(){
   /* صفحة إعادة تعيين الـ PIN مفتوحة: مانعيدش رسمها في الخلفية (المزامنة وغيرها) عشان البيانات اللي اتكتبت ماتتمسحش */
   if(!authed()&&U.reset&&!U.resetDone&&document.getElementById('rCode'))return;
   if(!GD.on){linkGateRender();return;}
-  if(GD.on&&!GD.seeded){var lh=document.getElementById('ldHost');if(lh){lh.innerHTML=loaderHTML(true);document.getElementById('app').innerHTML='';}else{document.getElementById('app').innerHTML=loaderHTML();}ldStart();return;}
+  if(GD.on&&!GD.seeded){var sg=syncGateHTML(),lh=document.getElementById('ldHost');if(lh&&document.getElementById('psBoot')){lh.innerHTML=sg;document.getElementById('app').innerHTML='';}else{document.getElementById('app').innerHTML=sg;}return;}
   applyTheme();
   if(U.view!=='filling')U.fillTab=null;
   kickDeletedUser();
   kickStoppedUser();
   var hadSheet=!!document.querySelector('#app .sheet');
-  if(bioLocked()){document.getElementById('app').innerHTML=loginHTML()+updOverlay();FX.after({key:'login',hadSheet:false});return;}
-  if(!authed()&&!U.updChecked){U.updChecked=true;updCheck();}
-  if(!authed()){document.getElementById('app').innerHTML=loginHTML()+updOverlay()+(bioSupported()&&!localStorage.getItem(BIO_KEY)?'<div style="text-align:center;margin-top:12px"><button class="btn ghost sm" data-act="bioEnableAct">فعّل فتح التطبيق بالبصمة على الجهاز ده</button></div>':'');FX.after({key:'login',hadSheet:false});return;}
+  if(bioLocked()){document.getElementById('app').innerHTML=loginHTML();FX.after({key:'login',hadSheet:false});return;}
+  if(!authed()){document.getElementById('app').innerHTML=loginHTML()+(bioSupported()&&!localStorage.getItem(BIO_KEY)?'<div style="text-align:center;margin-top:12px"><button class="btn ghost sm" data-act="bioEnableAct">فعّل فتح التطبيق بالبصمة على الجهاز ده</button></div>':'');FX.after({key:'login',hadSheet:false});return;}
   if(U.bioPrompt){document.getElementById('app').innerHTML=bioPromptHTML();return;}
   lkSettle();
   if(limited()){
@@ -6210,7 +5629,7 @@ PERM_GROUPS.push({l:'أقسام إضافية',rows:[{k:'boxes',l:'العلب',d:
 /* ===== صلاحيات الإجراءات داخل التبويبات ===== */
 var PERM_SEC_LABEL={orders:'الأوردرات',calendar:'التقويم',prep:'التحضير',prod:'الإنتاج',stock:'الخامات',fgstock:'مخزن الإنتاج',tracking:'تتبع الصلاحية',waste:'الهالك',recipes:'الوصفات',filling:'تحضير الحشو',prepreq:'تحضيرات مطلوبة',boxes:'العلب',boxcomp:'تجميع علب',approve:'اعتماد الإنتاج',settings:'الإعدادات'};
 /* إجراءات النظام: دايمًا متاحة (دخول، خروج، البصمة، الإشعارات، التحديث، التنقل) */
-var ACT_SYS={gdSetHint:1,toggleOwnerOnly:1,syncEvery:1,login:1,padKey:1,padMode:1,cardOffClose:1,logout:1,bioEnableAct:1,bioGo:1,bioLater:1,settingsBio:1,settingsSubmit:1,sCancel:1,notifAsk:1,notifLater:1,install:1,loaderRetry:1,resetOpen:1,resetBack:1,resetSend:1,resetApprove:1,resetReject:1,deepRefresh:1,theme:1,tab:1,sTab:1,gdConnect:1,gdNow:1,gdOff:1,permSel:1,permSet:1,evOpen:1,evBack:1,syncOpen:1,syncClose:1,syncNow:1,permPreset:1,permSec:1,permActSet:1,permActAll:1,toggleTab:1,updStart:1,updFinish:1,updAdd:1,updDel:1,updGo:1,updClose:1,updSeen:1,updSeenTop:1,uGenCode:1,stripGo:1};
+var ACT_SYS={gdSetHint:1,toggleOwnerOnly:1,syncEvery:1,login:1,cardOffClose:1,logout:1,bioEnableAct:1,bioGo:1,bioLater:1,settingsBio:1,settingsSubmit:1,sCancel:1,notifAsk:1,notifLater:1,install:1,loaderRetry:1,resetOpen:1,resetBack:1,resetSend:1,resetApprove:1,resetReject:1,deepRefresh:1,theme:1,tab:1,sTab:1,gdConnect:1,gdNow:1,gdOff:1,permSel:1,permSet:1,evOpen:1,evBack:1,syncOpen:1,syncClose:1,syncNow:1,permPreset:1,permSec:1,permActSet:1,permActAll:1,toggleTab:1,uGenCode:1,stripGo:1};
 /* كل إجراء داخل التبويبات: [القسم، الاسم، w = بيغيّر بيانات / r = عرض أو تحكم في الشاشة] */
 var ACT_CAT={trkOk:['tracking','تأكيد تاريخ الصلاحية','w'],trkOff:['tracking','إخفاء صنف من تتبع الصلاحية','w'],trkFilter:['tracking','فلتر التتبع','r'],trkLoc:['tracking','مكان التخزين في التتبع','r'],
   calEditOrder:['orders','تعديل من التقويم','w'],
@@ -6977,21 +6396,6 @@ var ACT={ trkOk:function(d){
     }).catch(function(){done();U.loginErr='المتصفح مش بيدعم التحقق دلوقتي، افتح الصفحة من HTTPS';render();});
     return false;
   },
-  padKey:function(d){
-    var el=document.getElementById('lpin');if(!el)return false;
-    var v=el.value||'';
-    if(d.k==='del')v=v.slice(0,-1);
-    else if(v.length<32)v+=d.k;
-    el.value=v;U.lpinVal=v;
-    var dk=document.getElementById('pdots');if(dk)dk.innerHTML=pinDotsInner(v.length);
-    clearTimeout(pinAutoT);
-    if(!U.lpadNative&&v.length>=4){pinAutoT=setTimeout(function(){var f=document.getElementById('lpin');if(f&&(f.value||'').length>=4)ACT.login();},800);}
-    return false;
-  },
-  padMode:function(){
-    var el=document.getElementById('lpin');U.lpinVal=el?el.value:(U.lpinVal||'');
-    U.lpadNative=!U.lpadNative;render();return false;
-  },
   gdConnect:function(){
     if(!GD.tc){gdLoadGis();toast('استنى ثانية لحد ما جوجل يحمّل وجرّب تاني');return false;}
     GD.on=true;GD.needTap=false;GD.err=null;gdSaveCfg();gdRequest();
@@ -7025,41 +6429,6 @@ var ACT={ trkOk:function(d){
     setPref('tabsHidden',a);
     render();return false;
   },
-  updAdd:function(){
-    if(sessionCode())return false;
-    var v=((document.getElementById('updVer')||{}).value||'').trim();
-    var t=((document.getElementById('updTitle')||{}).value||'').trim();
-    var items=[];
-    if(!t){toast('اكتب عنوان التحديث');return false;}
-    if(!/^\d+(\.\d+){0,2}$/.test(v)){toast('اكتب رقم الإصدار زي 1.1.1');return false;}
-    if(verCmp(v,updLatestVer())<=0){toast('الإصدار لازم يكون أعلى من آخر إصدار منشور');return false;}
-    var list=updList().slice();
-    var dv=parseFloat(((document.getElementById('updDur')||{}).value||'').trim());
-    var du=((document.getElementById('updDurU')||{}).value)||'s';
-    var dur=dv>0?Math.round(du==='s'?dv:dv*60):30;
-    dur=Math.max(5,Math.min(7200,dur));
-    var pv=((document.getElementById('updPrev')||{}).value||'').trim();
-    if(pv&&!/^\d+(\.\d+){0,2}$/.test(pv)){toast('اكتب الإصدار السابق زي 2.0');return false;}
-    if(pv&&verCmp(pv,v)>=0){toast('الإصدار السابق لازم يكون أقل من الإصدار الجديد');return false;}
-    var rec={id:'upd-'+Date.now().toString(36),ver:v||'-',date:stamp(),title:t,items:items,dur:dur};
-    if(pv)rec.prev=pv;
-    list.unshift(rec);
-    setPref('appUpdates',list);
-    toast('تم نشر التحديث');
-    return true;
-  },
-  updDel:function(d){
-    if(sessionCode())return false;
-    if(!confirm('تحذف التحديث ده؟'))return false;
-    setPref('appUpdates',updList().filter(function(x){return x.id!==d.id;}));
-    return true;
-  },
-  updClose:function(){return false;},
-  updSeen:function(){var o=document.getElementById('updDone');if(o)o.remove();return false;},
-  updSeenTop:function(d){if(d.id!=null&&d.id!=='')updMarkSeen(d.id);var t=document.getElementById('updTop');if(t)t.remove();return false;},
-  updGo:function(d){var p=document.getElementById('updPrompt');if(p)p.remove();updStart(d.id);return false;},
-  updStart:function(d){updStart(d.id);return false;},
-  updFinish:function(d){updFinish(d.id);return false;},
   settingsSubmit:function(){
     var st=sPwStored(),mode=!st?'setup':(U.sChange?'change':'unlock');
     var get=function(id){var e=document.getElementById(id);return e?e.value:'';};
