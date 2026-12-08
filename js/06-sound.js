@@ -26,28 +26,6 @@ if(!RMY_CARD){
     else if(k==='boot'){[523,659,784,1047].forEach(function(f,i){note(f,i*0.15,0.6,0.07,'sine');note(f*2,i*0.15,0.35,0.02,'sine');});}
   }
 
-  /* ---- شاشة الفتح: تنتهي لما التحميل الفعلي يخلص (إشارة rmy:loaded) ---- */
-  var psb=document.getElementById('psBoot');
-  var reduce=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
-  var t0=Date.now(),minShow=0,loaded=false;
-  function bootDone(){
-    if(!psb)return;
-    var el=psb;psb=null;el.classList.add('done');
-    setTimeout(function(){el.remove();},700);
-  }
-  function tryDone(){
-    if(!psb||!loaded)return;
-    var wait=minShow-(Date.now()-t0);
-    if(wait>0){setTimeout(tryDone,wait);return;}
-    bootDone();
-  }
-  var booted=false;
-  function playBoot(){if(booted||!psb)return;booted=true;sfx('boot');}
-  var c0=ctx();
-  if(c0&&c0.state==='running')playBoot();
-  else document.addEventListener('pointerdown',playBoot,{once:true,passive:true});
-  document.addEventListener('rmy:loaded',function(){loaded=true;tryDone();});
-  setTimeout(function(){if(!window.RMY_NEEDS_DATA){loaded=true;tryDone();}},4000);
 
 })();
 }

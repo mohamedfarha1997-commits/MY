@@ -3735,9 +3735,8 @@ function deepRefresh(){
 function deepBtn(){return '<button class="btn ghost sm themebtn" data-act="deepRefresh" aria-label="تحديث عميق للصفحة" title="تحديث عميق للصفحة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button>';}
 /* زرار الدخول + زرار البصمة جنبه (بيظهر بس لو البصمة متفعلة على الجهاز ده) */
 function loginBtnsHTML(){
-  var lbtn=U.lbusy?'<button class="btn block" data-act="login" disabled>جاري الدخول...</button>':'<button class="btn block" data-act="login">دخول</button>';
   var fp='<button class="bioFp" data-act="bioGo" aria-label="الدخول بالبصمة" title="الدخول بالبصمة"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/><path d="M2 12a10 10 0 0 1 18-6"/><path d="M2 16h.01"/><path d="M21.8 16c.2-2 .131-5.354 0-6"/><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/><path d="M8.65 22c.21-.66.45-1.32.57-2"/><path d="M9 6.8a6 6 0 0 1 9 5.2v2"/></svg><span>الدخول بالبصمة</span></button>';
-  return '<div class="bioRow">'+lbtn+fp+'</div>';
+  return '<div class="bioRow">'+fp+'</div>';
 }
 /* تحق أمان بعد الرقم السري الصح: 3 خطوات بنفس شكل تحقق الاسترجاع، وبعدها يفتح التطبيق */
 function lvRun(fn){
@@ -4134,7 +4133,7 @@ function flushPendingRender(){
 document.addEventListener('focusout',function(){setTimeout(flushPendingRender,400);},true);
 /* بوابة الربط: مفيش دخول للتطبيق من غير ربط جوجل درايف، لأن البيانات كلها بتتحفظ عليه */
 /* بوابة الدخول الأولى: قبل أي شاشة تانية، تسجيل الدخول بحساب جوجل (درايف) */
-function rmyLogoHTML(){return '<div class="fx-login-wm"><svg viewBox="40 50 1540 320" role="img" aria-label="RMY" style="display:block;width:150px;height:auto"><g fill="#A62E52"><path d="M120 70 H475 C535 70 570 105 570 155 C570 205 535 235 475 235 H250 L165 350 H65 L200 180 H465 C480 180 490 170 490 155 C490 140 480 130 465 130 H120 Z"/><path d="M250 252 H420 L590 350 H420 Z"/><path d="M610 70 H700 L820 190 L940 70 H1030 V350 H940 V165 L820 285 L700 165 V350 H610 Z"/><path d="M1050 70 H1160 L1270 165 L1380 70 H1490 L1320 250 V350 H1220 V250 Z"/></g></svg></div><div class="fx-login-sub">SECURE ACCESS · v2.050</div>';}
+function rmyLogoHTML(){return '<div class="fx-login-wm"><img src="assets/logo.png" alt="RMY"></div>';}
 function linkGateRender(){
   gdLoadGis();
   var app=document.getElementById('app');if(!app)return;
@@ -4161,7 +4160,7 @@ function render(){
   /* صفحة إعادة تعيين الـ PIN مفتوحة: مانعيدش رسمها في الخلفية (المزامنة وغيرها) عشان البيانات اللي اتكتبت ماتتمسحش */
   if(!authed()&&U.reset&&!U.resetDone&&document.getElementById('rCode'))return;
   if(!GD.on){linkGateRender();return;}
-  if(GD.on&&!GD.seeded){var sg=syncGateHTML(),lh=document.getElementById('ldHost');if(lh&&document.getElementById('psBoot')){lh.innerHTML=sg;document.getElementById('app').innerHTML='';}else{document.getElementById('app').innerHTML=sg;}return;}
+  if(GD.on&&!GD.seeded){document.getElementById('app').innerHTML=syncGateHTML();return;}
   applyTheme();
   if(U.view!=='filling')U.fillTab=null;
   kickDeletedUser();
