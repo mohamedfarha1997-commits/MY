@@ -1,0 +1,191 @@
+/* Dearest D look: light login card + palette glue (loaded last) */
+html body{background:#F4EDE7 !important}
+
+html body .login{
+  min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:24px 16px !important;color:#2A2328 !important;
+  background:radial-gradient(120% 60% at 50% 0%,#F8E9EE 0%,rgba(248,233,238,0) 60%),#F4EDE7 !important;
+}
+
+html body .login .lcard,
+html body .login:not(.rst) .lcard{
+  position:relative !important;overflow:hidden !important;
+  width:min(420px,100%) !important;margin:0 auto !important;
+  background:#fff !important;border:1px solid #E8D8DE !important;border-radius:26px !important;
+  box-shadow:0 30px 60px -24px rgba(94,22,44,.35),0 2px 6px rgba(94,22,44,.06) !important;
+  clip-path:none !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important;
+  padding:34px 26px 26px !important;text-align:center !important;
+}
+html body .login .lcard::before{
+  content:"";position:absolute;left:0;right:0;top:0;height:10px;
+  background:linear-gradient(90deg,#6E1832 0%,#A62E52 55%,#D9829B 100%);
+}
+
+html body .login .fx-login-wm{display:flex;justify-content:center;margin-top:6px}
+html body .login .fx-login-wm svg{width:min(200px,72%) !important;height:auto !important;filter:none !important}
+html body .login .fx-login-sub{
+  margin-top:10px !important;font:600 13px/1.2 Cairo,system-ui,sans-serif !important;
+  letter-spacing:1px !important;color:#8E7C83 !important;text-align:center;
+}
+html body .login .lcard>p.meta,
+html body .login:not(.rst) .lcard>p.meta{
+  font:800 22px/1.4 Cairo,system-ui,sans-serif !important;color:#2A2328 !important;
+  margin:18px 0 0 !important;text-align:center;
+}
+html body .login .lcard .meta{color:#8E7C83 !important}
+
+html body .login .note{
+  background:#FBF4F6 !important;color:#B3263F !important;border:1px solid #EFE3E7 !important;
+  border-radius:12px !important;padding:10px 12px !important;margin:14px 0 0 !important;font-weight:700;
+}
+
+html body .login .fld{width:100%;max-width:340px;margin:22px auto 0 !important}
+html body .login .fld label{
+  font:700 13px/1.2 Cairo,system-ui,sans-serif !important;letter-spacing:0 !important;
+  text-transform:none !important;color:#5E4E55 !important;margin-bottom:8px !important;
+}
+html body .login .fld input{
+  height:52px !important;border-radius:16px !important;background:#FBF6F4 !important;
+  border:1px solid #E9DDD9 !important;color:#2A2328 !important;text-align:center;
+  font:700 22px/1 system-ui,sans-serif !important;letter-spacing:6px !important;
+  box-shadow:none !important;clip-path:none !important;
+}
+html body .login .fld input:focus{
+  outline:none !important;background:#fff !important;border-color:#A62E52 !important;
+  box-shadow:0 0 0 3px rgba(166,46,82,.15) !important;
+}
+
+html body .login .pdots{display:flex;justify-content:center;gap:12px;margin-top:18px}
+html body .login .pdots .pd{
+  width:14px !important;height:14px !important;border-radius:50% !important;transform:none !important;
+  border:2px solid #C2557A !important;background:transparent !important;box-shadow:none !important;
+}
+html body .login .pdots .pd.on{background:#A62E52 !important;border-color:#A62E52 !important;box-shadow:none !important}
+
+html body .login .lpad{max-width:300px !important;margin:22px auto 0 !important;gap:12px !important}
+html body .login .lpad button{
+  height:60px !important;border-radius:50% !important;background:#fff !important;
+  border:1px solid #E9DDD9 !important;color:#2A2328 !important;
+  box-shadow:0 2px 8px rgba(94,22,44,.08) !important;clip-path:none !important;
+  font-family:Cairo,system-ui,sans-serif !important;font-size:24px !important;font-weight:700 !important;
+}
+html body .login .lpad button:active{background:#F8E9EE !important;border-color:#D9829B !important}
+
+html body .login .btn.block,
+html body .login .bioFp{
+  height:56px !important;min-height:56px !important;border:0 !important;border-radius:16px !important;
+  background:linear-gradient(120deg,#B8355C 0%,#A62E52 100%) !important;color:#fff !important;
+  font:800 16px/1 Cairo,system-ui,sans-serif !important;
+  box-shadow:0 14px 30px -10px rgba(166,46,82,.55) !important;clip-path:none !important;
+}
+html body .login .btn.ghost{
+  border-radius:999px !important;border:1px solid #E9DDD9 !important;background:transparent !important;
+  color:#A62E52 !important;clip-path:none !important;
+}
+html body .login .gbtn{
+  background:#fff !important;color:#2A2328 !important;border:1px solid #E9DDD9 !important;
+  border-radius:16px !important;box-shadow:0 8px 20px -12px rgba(94,22,44,.35) !important;
+}
+html body .login .fx-login-foot{
+  margin-top:18px !important;font:600 11px/1.2 Cairo,system-ui,sans-serif !important;
+  letter-spacing:1px !important;color:#8E7C83 !important;text-align:center;
+}
+
+/* reset page */
+html body .login .fx-rtop span{color:#8E7C83 !important}
+html body .login .fx-back{
+  border-radius:12px !important;background:#fff !important;color:#2A2328 !important;
+  border:1px solid #E9DDD9 !important;clip-path:none !important;
+}
+
+/* remove the faint blue grid + decorative blobs in light mode */
+html body .fx-bg::after,html body .fx-bg i{display:none !important}
+html body .login label[for="lpin"],html body .login .fld label{color:#8E7C83 !important;opacity:1 !important}
+
+/* ---- Google gate + reset page: light card (same look as the PIN login) ---- */
+html body .login .gate-sub{font:500 14px/1.7 Cairo,system-ui,sans-serif !important;color:#8E7C83 !important;margin:10px 0 0 !important;text-align:center}
+html body .login .gsign{display:flex !important;align-items:center;justify-content:center;gap:10px;margin-top:22px !important}
+html body .login .gsign svg{width:20px;height:20px;flex:0 0 20px;background:#fff;border-radius:50%;padding:3px;box-sizing:content-box}
+
+/* login row: primary button + square biometric button side by side */
+html body .login .bioRow{display:flex !important;gap:10px;align-items:stretch;width:100%}
+html body .login .bioRow .bioFp{flex:0 0 56px !important;width:56px !important;max-width:56px !important;height:56px !important;min-height:56px !important;border-radius:16px !important;padding:0 !important}
+html body .login .bioRow .btn.block{flex:1 1 auto !important;min-width:0 !important;width:auto !important;margin:0 !important}
+
+html body .login .rfrm{display:flex;flex-direction:column;gap:14px;margin-top:18px;text-align:start}
+html body .login .rfrm .fld{margin:0 !important;max-width:none !important;text-align:start}
+html body .login .rfrm .fld label{text-align:start;display:block}
+html body .login .rfrm .fld input:not(.rslot){text-align:start !important;letter-spacing:0 !important;font:600 16px/1.2 Cairo,system-ui,sans-serif !important;height:50px !important}
+html body .login .fx-rtop{display:flex;justify-content:space-between;align-items:center;width:100%;margin-bottom:6px}
+
+/* ---- page lock overlay (الصفحة مشغولة) ---- */
+#lkOv{position:fixed;inset:0;z-index:2000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(42,35,40,.45);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);font-family:Cairo,system-ui,sans-serif;color:#2A2328;color-scheme:light}
+#lkOv .lk-card{position:relative;width:min(400px,100%);max-height:calc(100dvh - 40px);overflow-y:auto;background:#fff;border:1px solid #E8D8DE;border-radius:26px;padding:30px 22px 22px;text-align:center;box-shadow:0 30px 60px -24px rgba(94,22,44,.45)}
+#lkOv .lk-card::before{content:"";position:absolute;left:0;right:0;top:0;height:10px;background:linear-gradient(90deg,#6E1832 0%,#A62E52 55%,#D9829B 100%);border-radius:26px 26px 0 0}
+#lkOv .lk-ic{font-size:36px;line-height:1;margin-top:6px}
+#lkOv h3{margin:10px 0 0;font:800 22px/1.3 Cairo,system-ui,sans-serif;color:#2A2328}
+#lkOv .lk-tx{margin:10px 0 0;font:600 15px/1.7 Cairo,system-ui,sans-serif;color:#5E4E55}
+#lkOv .lk-tm{display:block;margin-top:6px;font:600 12px/1.4 Cairo,system-ui,sans-serif;color:#8E7C83}
+#lkOv .lk-q{display:block;margin-top:8px;font:700 13px/1.7 Cairo,system-ui,sans-serif;color:#A62E52;white-space:pre-line}
+#lkOv .lk-msg{margin-top:16px;display:flex;flex-direction:column;gap:10px;text-align:start}
+#lkOv .lk-quick{display:flex;flex-wrap:wrap;gap:6px}
+#lkOv .lk-quick button{border:1px solid #E9DDD9;background:#FBF6F4;color:#A62E52;border-radius:999px;padding:7px 12px;font:700 12px/1.2 Cairo,system-ui,sans-serif;cursor:pointer}
+#lkOv .lk-row{display:flex;gap:8px}
+#lkOv .lk-row input{flex:1 1 auto;min-width:0;height:44px;border:1px solid #E9DDD9;border-radius:14px;background:#FBF6F4;color:#2A2328;padding:0 12px;font:600 14px Cairo,system-ui,sans-serif;direction:rtl}
+#lkOv .lk-row input:focus{outline:none;background:#fff;border-color:#A62E52;box-shadow:0 0 0 3px rgba(166,46,82,.15)}
+#lkOv .lk-send{height:44px;padding:0 16px;border:0;border-radius:14px;background:linear-gradient(120deg,#B8355C 0%,#A62E52 100%);color:#fff;font:800 14px Cairo,system-ui,sans-serif;cursor:pointer}
+#lkOv .lk-send:disabled{opacity:.5;cursor:default}
+#lkOv .lk-st{min-height:14px;font:600 12px/1.4 Cairo,system-ui,sans-serif;color:#8E7C83}
+#lkOv .lk-home{margin-top:12px;width:100%;height:46px;border:1px solid #E9DDD9;border-radius:999px;background:#fff;color:#A62E52;font:800 15px Cairo,system-ui,sans-serif;cursor:pointer}
+#lkOv .lk-home[hidden]{display:none}
+#lkMsgs{position:fixed;top:12px;left:12px;right:12px;z-index:2100;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none}
+.lk-pop{pointer-events:auto;width:min(420px,100%);background:#fff;color:#2A2328;border:1px solid #E8D8DE;border-right:6px solid #A62E52;border-radius:16px;padding:12px 14px;box-shadow:0 18px 40px -18px rgba(94,22,44,.5);display:flex;flex-direction:column;gap:4px;font-family:Cairo,system-ui,sans-serif;direction:rtl;text-align:start;color-scheme:light}
+.lk-pop b{font:800 14px/1.4 Cairo,system-ui,sans-serif}
+.lk-pop span{font:600 15px/1.6 Cairo,system-ui,sans-serif}
+.lk-pop button{align-self:flex-start;margin-top:6px;border:0;background:#A62E52;color:#fff;border-radius:10px;padding:7px 14px;font:700 13px Cairo,system-ui,sans-serif;cursor:pointer}
+/* the dark login note rules in app.css are !important; these win for the light card */
+html body .login .lcard .note{background:#FBF4F6 !important;color:#B3263F !important;border:1px solid #EFE3E7 !important}
+/* square biometric button: icon only (the label stays for screen readers) */
+html body .login .bioRow .bioFp span{position:absolute !important;width:1px !important;height:1px !important;overflow:hidden !important;clip:rect(0 0 0 0) !important}
+html body .login .bioRow .bioFp{position:relative !important}
+
+/* ===== تحديث: زرار الهيدر (كمبيوتر) + سحب للتحديث (موبايل) ===== */
+html,body{overscroll-behavior-y:contain}
+.softRef{position:absolute;inset-inline-end:12px;top:50%;transform:translateY(-50%);width:36px;height:36px;border-radius:12px;border:1px solid #E8D8DE;background:#fff;color:#A62E52;display:none;align-items:center;justify-content:center;padding:0;cursor:pointer;z-index:2;box-shadow:0 2px 6px rgba(94,22,44,.08)}
+.softRef svg{width:18px;height:18px;display:block}
+.softRef:hover{background:#FBEEF2}
+.softRef:focus-visible{outline:2px solid #F3C4D3;outline-offset:2px}
+.softRef.spin svg{animation:rmyRefSpin .8s linear infinite}
+@media (min-width:900px){.softRef{display:inline-flex}}
+#ptrBar{position:fixed;top:env(safe-area-inset-top,0px);left:50%;width:40px;height:40px;border-radius:50%;background:#fff;border:1px solid #E8D8DE;box-shadow:0 8px 20px -8px rgba(94,22,44,.35);display:none;align-items:center;justify-content:center;z-index:950;pointer-events:none;color:#A62E52;transform:translate(-50%,-44px);transition:transform .15s ease}
+#ptrBar.on{display:flex}
+#ptrBar svg{width:20px;height:20px;transition:transform .2s ease}
+#ptrBar.ready svg{transform:rotate(180deg)}
+#ptrBar.go svg{animation:rmyRefSpin .8s linear infinite}
+@keyframes rmyRefSpin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.softRef.spin svg,#ptrBar.go svg{animation:none}}
+
+/* ===== شاشة الـ PIN: شكل أنضف (من غير زرار دخول، الدخول أوتوماتيك) ===== */
+html body .login .lcard{text-align:center !important}
+html body .login .lcard>p.meta{font:800 21px/1.4 Cairo,system-ui,sans-serif !important;color:#3B1A26 !important;margin:14px 0 0 !important}
+html body .login .fld{margin-top:6px !important}
+html body .login .fld>label{font:700 13px/1.4 Cairo,system-ui,sans-serif !important;letter-spacing:0 !important;color:#8E7C83 !important;text-transform:none !important}
+html body .login .pdots{gap:14px !important;margin-top:12px !important;height:16px}
+html body .login .pdots .pd{width:14px !important;height:14px !important;border-radius:50% !important;transform:none !important;border:2px solid #D9829B !important;background:transparent !important;box-shadow:none !important;transition:background .15s ease,transform .15s ease}
+html body .login .pdots .pd.on{background:linear-gradient(135deg,#B8385E,#8E2446) !important;border-color:#A62E52 !important;transform:scale(1.08)}
+html body .login .lpad{max-width:260px !important;gap:12px !important;margin:18px auto 0 !important}
+html body .login .lpad button{height:62px !important;width:62px !important;justify-self:center !important;border-radius:50% !important;border:1px solid #F0E4E0 !important;background:#fff !important;color:#3B1A26 !important;font:700 26px/1 Cairo,system-ui,sans-serif !important;box-shadow:0 10px 18px -14px rgba(94,22,44,.45) !important;transition:transform .12s ease,background .15s ease,color .15s ease}
+html body .login .lpad button:active{background:#A62E52 !important;color:#fff !important;border-color:#A62E52 !important;transform:scale(.94)}
+html body .login .lpad button[data-k="del"]{background:transparent !important;border-color:transparent !important;box-shadow:none !important;color:#8E2446 !important}
+html body .login .lpad button[data-k="del"]:active{background:#F8E9EE !important;color:#8E2446 !important}
+html body .login .bioRow{justify-content:center !important;flex-direction:column !important;align-items:center !important;gap:8px !important;margin-top:16px !important}
+html body .login .bioRow .bioFp{flex:0 0 auto !important;width:56px !important;max-width:56px !important;height:56px !important;min-height:56px !important;border-radius:50% !important;border:0 !important;background:linear-gradient(145deg,#B8385E,#8E2446) !important;color:#fff !important;box-shadow:0 14px 26px -12px rgba(142,36,70,.75),inset 0 1px 0 rgba(255,255,255,.25) !important;padding:0 !important;justify-content:center !important}
+html body .login .bioRow .bioFp:active{transform:scale(.94)}
+html body .login .bioRow::after{content:"الدخول بالبصمة";font:700 12.5px/1 Cairo,system-ui,sans-serif;color:#8E7C83}
+html body .login .btn.ghost.sm.block[data-act="resetOpen"]{width:auto !important;height:auto !important;min-height:0 !important;margin:8px auto 0 !important;padding:6px 14px !important;border:0 !important;background:transparent !important;box-shadow:none !important;color:#A62E52 !important;font:700 14.5px/1.2 Cairo,system-ui,sans-serif !important;text-decoration:underline;text-underline-offset:4px;text-decoration-color:rgba(166,46,82,.35)}
+html body .login .btn.ghost.sm.block[data-act="resetOpen"]:hover{text-decoration-color:#A62E52}
+html body .login .fx-login-foot{margin-top:18px !important;font:600 10.5px/1.2 Cairo,system-ui,sans-serif !important;letter-spacing:1.2px !important;color:#B0A0A6 !important}
+html body .login .lpad{display:grid !important;grid-template-columns:repeat(3,62px) !important;justify-content:center !important}
+
+/* الثيم الداكن: الخلفية الفاتحة المفروضة للدخول ما تغطيش على الشاشات الداكنة (كان بيخلي الكلام الأبيض يبان على خلفية فاتحة) */
+html[data-theme="dark"] body{background:var(--bg,#14202B) !important}
