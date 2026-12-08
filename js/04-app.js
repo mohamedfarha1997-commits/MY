@@ -3738,66 +3738,8 @@ function loginBtnsHTML(){
   var fp='<button class="bioFp" data-act="bioGo" aria-label="الدخول بالبصمة" title="الدخول بالبصمة"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/><path d="M2 12a10 10 0 0 1 18-6"/><path d="M2 16h.01"/><path d="M21.8 16c.2-2 .131-5.354 0-6"/><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/><path d="M8.65 22c.21-.66.45-1.32.57-2"/><path d="M9 6.8a6 6 0 0 1 9 5.2v2"/></svg><span>الدخول بالبصمة</span></button>';
   return '<div class="bioRow">'+fp+'</div>';
 }
-/* تحق أمان بعد الرقم السري الصح: 3 خطوات بنفس شكل تحقق الاسترجاع، وبعدها يفتح التطبيق */
-function lvRun(fn){
-  var bio=!!window.LV_BIO;window.LV_BIO=false;
-  var l1=bio?'البصمة':'الرقم السري',d1=bio?'تم التحقق':'تم';
-  var ov=document.createElement('div');ov.id='lvOv';
-  var CHK='<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
-  ov.innerHTML='<style>'+
-    '#lvOv{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(120% 70% at 50% 20%,rgba(166,46,82,.12),rgba(244,237,231,.97));backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);animation:lvIn .3s ease both;font-family:Cairo,system-ui,sans-serif;color:#2A2328;direction:rtl;overflow:hidden}'+
-    '#lvOv::before{content:"";position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(rgba(217,130,155,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(217,130,155,.06) 1px,transparent 1px);background-size:30px 30px;animation:lvGrid 14s linear infinite}'+
-    '.lv-frame{position:relative;width:min(92vw,350px);padding:1px;background:linear-gradient(160deg,#D9829B 0%,#8E2446 40%,#F8E9EE 100%);clip-path:polygon(28px 0,100% 0,100% calc(100% - 28px),calc(100% - 28px) 100%,0 100%,0 28px);animation:lvUp .45s cubic-bezier(.2,.8,.2,1) both}'+
-    '.lv-card{padding:22px 22px 20px;background:#fff;clip-path:polygon(27px 0,100% 0,100% calc(100% - 27px),calc(100% - 27px) 100%,0 100%,0 27px);display:flex;flex-direction:column;gap:14px}'+
-    '.lv-top{display:flex;justify-content:space-between;align-items:center}'+
-    '.lv-tag{font-family:var(--mono,monospace);font-size:10px;letter-spacing:2px;color:#A62E52;border:1px solid rgba(166,46,82,.4);padding:4px 8px}'+
-    '.lv-kick{font-family:var(--mono,monospace);font-size:10px;letter-spacing:2.5px;color:#D9829B}'+
-    '.lv-h{font-size:26px;font-weight:800;color:#fff;line-height:1.3;text-shadow:0 0 18px rgba(217,130,155,.5)}'+
-    '.lv-sub{font-size:14px;line-height:1.6;color:#8E7C83;margin-top:4px}'+
-    '.lv-list{display:flex;flex-direction:column;margin-top:4px}'+
-    '.lv-step{display:flex;align-items:center;gap:14px;padding:14px 0;border-top:1px solid rgba(217,130,155,.18);opacity:.4;transition:opacity .35s ease}'+
-    '.lv-step:first-child{border-top:0}'+
-    '.lv-step.spin,.lv-step.done{opacity:1}'+
-    '.lv-body{flex:1;min-width:0;text-align:right}'+
-    '.lv-body em{display:block;font-style:normal;font-family:var(--mono,monospace);font-size:10px;letter-spacing:2px;color:#D9829B}'+
-    '.lv-body b{display:block;font-size:17px;font-weight:800;color:#3B1A26;margin-top:2px}'+
-    '.lv-body small{display:block;font-size:12px;color:#D9829B;margin-top:2px}'+
-    '.lv-step.done .lv-body small{color:#5C4A50}'+
-    '.lv-ico{position:relative;flex:0 0 38px;height:38px;display:grid;place-items:center;border:1px solid rgba(217,130,155,.4);clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);transition:border-color .3s,background .3s,box-shadow .3s}'+
-    '.lv-ico svg{width:18px;height:18px;stroke:#A62E52;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;display:none}'+
-    '.lv-step.spin .lv-ico::after{content:"";position:absolute;inset:8px;border:2px solid rgba(217,130,155,.25);border-top-color:#D9829B;border-radius:50%;animation:lvSpin .8s linear infinite}'+
-    '.lv-step.done .lv-ico{border-color:#A62E52;background:rgba(166,46,82,.08)}'+
-    '.lv-step.done .lv-ico svg{display:block;animation:lvPop .4s ease both}'+
-    '.lv-track{height:4px;background:rgba(217,130,155,.15);position:relative;overflow:hidden}'+
-    '.lv-fill{position:absolute;inset:0 auto 0 0;width:0;background:linear-gradient(90deg,#A62E52,#D9829B);transition:width .5s ease}'+
-    '.lv-meta{display:flex;justify-content:space-between;font-family:var(--mono,monospace);font-size:10px;letter-spacing:2px;color:#D9829B;margin-top:8px}'+
-    '.lv-foot{font-family:var(--mono,monospace);font-size:9.5px;letter-spacing:2px;color:rgba(217,130,155,.7);text-align:center}'+
-    '@keyframes lvSpin{to{transform:rotate(360deg)}}'+
-    '@keyframes lvIn{from{opacity:0}to{opacity:1}}'+
-    '@keyframes lvUp{from{opacity:0;transform:translateY(16px) scale(.98)}to{opacity:1;transform:none}}'+
-    '@keyframes lvPop{0%{transform:scale(.5);opacity:0}70%{transform:scale(1.15);opacity:1}100%{transform:scale(1)}}'+
-    '@keyframes lvGrid{to{background-position:0 240px,240px 0}}'+
-    '@media (prefers-reduced-motion:reduce){#lvOv,#lvOv::before,.lv-frame,.lv-step.spin .lv-ico::after{animation:none}}'+
-    '</style>'+
-    '<div class="lv-frame"><div class="lv-card">'+
-    '<div class="lv-top"><span class="lv-tag">SECURITY CHECK</span><span class="lv-kick">3 STEPS</span></div>'+
-    '<div><div class="lv-h">تحقق أمان</div><div class="lv-sub">بنتأكد إن الدخول ده منك</div></div>'+
-    '<div class="lv-list">'+
-    '<div class="lv-step spin" id="lvS1"><span class="lv-ico">'+CHK+'</span><div class="lv-body"><em>01 · '+(bio?'BIOMETRIC':'PIN')+'</em><b>'+l1+'</b><small>جاري التحقق...</small></div></div>'+
-    '<div class="lv-step" id="lvS2"><span class="lv-ico">'+CHK+'</span><div class="lv-body"><em>02 · DEVICE</em><b>الجهاز</b><small>في الانتظار</small></div></div>'+
-    '<div class="lv-step" id="lvS3"><span class="lv-ico">'+CHK+'</span><div class="lv-body"><em>03 · SESSION</em><b>الجلسة</b><small>في الانتظار</small></div></div>'+
-    '</div>'+
-    '<div><div class="lv-track"><i class="lv-fill" id="lvBar"></i></div><div class="lv-meta"><span>VERIFYING</span><span id="lvCnt">0/3</span></div></div>'+
-    '<div class="lv-foot">SECURE SESSION · RMY PRO</div>'+
-    '</div></div>';
-  document.body.appendChild(ov);
-  var set=function(id,st,sub){var el=document.getElementById(id);if(!el)return;el.className='lv-step '+st;if(sub)el.querySelector('small').textContent=sub;};
-  var bar=function(p,c){var b=document.getElementById('lvBar');if(b)b.style.width=p+'%';var n=document.getElementById('lvCnt');if(n)n.textContent=c+'/3';};
-  setTimeout(function(){set('lvS1','done',d1);set('lvS2','spin','جاري التحقق...');bar(33,1);},500);
-  setTimeout(function(){set('lvS2','done','تم');set('lvS3','spin','جاري التأمين...');bar(66,2);},1100);
-  setTimeout(function(){set('lvS3','done','تم');bar(100,3);},1700);
-  setTimeout(function(){ov.remove();fn();},2200);
-}
+/* بعد الرقم السري الصح بيفتح التطبيق على طول (من غير شاشة تحقق) */
+function lvRun(fn){fn();}
 /* الرقم السري بيتكتب في خانة عادية، وبنحفظ القيمة عشان ماتتمسحش لو الشاشة اتعادت رسمها */
 document.addEventListener('input',function(e){if(e.target&&e.target.id==='lpin')U.lpinVal=e.target.value;});
 function loginHTML(){
