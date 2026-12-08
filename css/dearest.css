@@ -161,3 +161,5 @@ html body .login .bioFp{display:flex;align-items:center;justify-content:center;g
 html body .login .bioFp svg{width:22px;height:22px;flex:0 0 22px}
 html body .login .bioFp:active{transform:scale(.97);background:#FBEEF2}
 html body .login .bioFp:focus-visible{outline:2px solid #F3C4D3;outline-offset:3px}
+
+html body .login .fx-login-wm img{display:block;width:min(150px,60%);height:auto;margin:0 auto}
