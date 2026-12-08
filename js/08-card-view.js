@@ -78,11 +78,11 @@ function initScratch(){
   var ctx=cv.getContext('2d');
   ctx.scale(dpr,dpr);
   var g=ctx.createLinearGradient(0,0,w,h);
-  g.addColorStop(0,'#E9DDD9');g.addColorStop(.5,'#FBF6F4');g.addColorStop(1,'#D9C7C0');
+  g.addColorStop(0,'#DDDDE5');g.addColorStop(.5,'#F6F6F9');g.addColorStop(1,'#C7C7D2');
   ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
   /* حبيبات الفويل */
   for(var k=0;k<w*h/9;k++){
-    ctx.fillStyle=Math.random()<.5?'rgba(255,255,255,.5)':'rgba(90,100,130,.12)';
+    ctx.fillStyle=Math.random()<.5?'rgba(255,255,255,.5)':'rgba(101,101,119,.12)';
     ctx.fillRect(Math.random()*w,Math.random()*h,1,1);
   }
   /* كلمة خفيفة وباهتة */
@@ -384,7 +384,7 @@ function fitSvg(svg){
 /* باركود Code 128 للكود بتاع الكارت */
 function makeBarcode(code){
   var svg=document.getElementById('bcSvg');if(!svg||!window.JsBarcode)return;
-  try{JsBarcode(svg,String(code),{format:'CODE128',displayValue:false,margin:0,height:40,width:3,background:'#ffffff',lineColor:'#2A2328'});svg.setAttribute('preserveAspectRatio','none');}catch(e){}
+  try{JsBarcode(svg,String(code),{format:'CODE128',displayValue:false,margin:0,height:40,width:3,background:'#ffffff',lineColor:'#252528'});svg.setAttribute('preserveAspectRatio','none');}catch(e){}
 }
 /* باركود كبير على الشاشة: نفس المستطيل والأرقام تحت الخطوط، بس بعرض الشاشة */
 function showBigBarcode(code){
