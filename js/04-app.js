@@ -7948,8 +7948,21 @@ ACT.softRefresh=function(){rmyRefresh(document.querySelector('.softRef'));};
   var PTR_MIN=64,st=null;
   var bar=document.createElement('div');bar.id='ptrBar';bar.setAttribute('aria-hidden','true');
   bar.innerHTML=RMY_REFRESH_SVG;document.body.appendChild(bar);
-  function scrollerOf(t){return t&&t.closest?t.closest('.sheet,.sbody,main.view,[data-fit]'):null;}
-  function atTop(t){var sc=scrollerOf(t);return sc?sc.scrollTop<=0:((window.scrollY||document.documentElement.scrollTop||0)<=0);}
+  /* أقرب حاوية فعلاً بتسكرول (مش أي عنصر عليه data-fit، لأن العناصر اللي مفيهاش سكرول بتاخد العلامة دي كمان) */
+  function scrollerOf(t){
+    for(var n=t;n&&n.nodeType===1&&n!==document.body&&n!==document.documentElement;n=n.parentElement){
+      var cs=getComputedStyle(n);
+      if(/(auto|scroll)/.test(cs.overflowY)&&n.scrollHeight>n.clientHeight+1)return n;
+    }
+    return null;
+  }
+  /* السحب بيتفعّل بس لو الصفحة كلها والحاوية اللي تحت الصباع في أعلى مكانها */
+  function atTop(t){
+    var winY=window.scrollY||document.documentElement.scrollTop||0;
+    if(winY>0)return false;
+    var sc=scrollerOf(t);
+    return !sc||sc.scrollTop<=0;
+  }
   function hide(){bar.classList.remove('on','ready','go');bar.style.transform='';}
   document.addEventListener('touchstart',function(e){
     st=null;
