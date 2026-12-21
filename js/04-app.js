@@ -6290,7 +6290,7 @@ function boxCompView(){
   if(U.bcDraft)return bcSeasonsHTML()+editorView(U.bcDraft);
   var head0=head('تجميع علب','موسم: '+bcSeasonCur().name);
   if(!bcData().length)return head0+bcSeasonsHTML()+'<div class="bcsplit">'+bcTabsRowHTML()+'</div><div class="meta" style="text-align:center;padding:20px 0">الموسم ده فاضي، اضغط + علبة جديدة عشان تبدأ</div>';
-  return head0+bcSeasonsHTML()+'<div class="bcsplit">'+bcTabsRowHTML()+'<div class="bcsum">'+bcTotalView()+'</div></div>';
+  return head0+bcSeasonsHTML()+'<div class="bcsplit">'+bcTabsRowHTML()+'<div class="bcsum">'+bcTotalView()+'</div></div>'+'<div class="meta" style="text-align:center;font-size:11px;margin-top:8px">نسخة الواجهة: ui-10</div>';
 }
 /* جدول المجموع */
 function bcTotalView(){
