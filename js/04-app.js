@@ -6250,10 +6250,9 @@ function bcItemHTML(t,it,i){
     '<button class="bcx" data-act="bcDel" data-t="'+esc(t.id)+'" data-i="'+i+'" aria-label="حذف الصنف">×</button></div></div>';
 }
 /* صف التبويبات: كل علبة فيها اسمها وعدد العلب (قابل للكتابة) وترس للتعديل، والمجموع على الشمال */
-/* مجموع العلبة = إجمالي الكميات في العلبة الواحدة مضروب في عدد العلب */
+/* مجموع العلبة = إجمالي الأصناف اللي جوه العلبة الواحدة (من غير ضرب في عدد العلب) */
 function bcBoxTotal(t){
-  var count=Number(t.count)||0;
-  return (t.items||[]).reduce(function(a,it){return a+(Number(it.q)||0)*count;},0);
+  return (t.items||[]).reduce(function(a,it){return a+(Number(it.q)||0);},0);
 }
 function bcTabsRowHTML(){
   var T=bcData();
