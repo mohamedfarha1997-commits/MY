@@ -3742,6 +3742,21 @@ function loginBtnsHTML(){
 function lvRun(fn){fn();}
 /* الرقم السري بيتكتب في خانة عادية، وبنحفظ القيمة عشان ماتتمسحش لو الشاشة اتعادت رسمها */
 document.addEventListener('input',function(e){if(e.target&&e.target.id==='lpin')U.lpinVal=e.target.value;});
+/* الدخول التلقائي: لما تكتب الرقم السري بيدخل لوحده. لو 6 أرقام بيدخل فوراً، ولو أقل بيستنى لحد ما توقف الكتابة */
+var LP_T=null;
+document.addEventListener('input',function(e){
+  if(!e.target||e.target.id!=='lpin')return;
+  clearTimeout(LP_T);
+  var v=e.target.value||'';
+  if(v.length<4||U.lbusy)return;
+  var go=function(){
+    var el=document.getElementById('lpin');
+    if(!el||el.value!==v||U.lbusy)return;
+    ACT.login();
+  };
+  if(v.length>=6)go();
+  else LP_T=setTimeout(go,800);
+});
 function loginHTML(){
   if(U.reset)return resetHTML();
   var err=U.loginErr?'<div class="note">'+U.loginErr+'</div>':'';
@@ -6200,7 +6215,7 @@ function bcPrintHTML(title,body){
   document.body.appendChild(f);
   var d=f.contentDocument||f.contentWindow.document;
   d.open();
-  d.write('<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>'+esc(title)+'</title><style>@page{size:A4;margin:14mm}body{font-family:Tahoma,Arial,sans-serif;color:#000;margin:0}h1{font-size:20px;margin:0 0 4px}.sub{font-size:12px;color:#555;margin-bottom:14px}table{width:100%;border-collapse:collapse;font-size:13px}th,td{border:1px solid #999;padding:6px 8px;text-align:right}th{background:#eee}td.n,th.n{text-align:left;width:120px}tfoot td{font-weight:700}</style></head><body>'+body+'</body></html>');
+  d.write('<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>'+esc(title)+'</title><style>@page{margin:8mm}body{font-family:Tahoma,Arial,sans-serif;color:#000;margin:0;font-size:22px;line-height:1.5}h1{font-size:30px;margin:0 0 8px;line-height:1.3}.sub{font-size:19px;color:#222;margin-bottom:18px;font-weight:700}table{width:100%;border-collapse:collapse;font-size:22px}th,td{border:2px solid #000;padding:12px 10px;text-align:right;vertical-align:middle}th{background:#ddd;font-size:20px}td.n,th.n{text-align:center;width:28%;font-size:26px;font-weight:700}tfoot td{font-weight:700;font-size:26px;background:#f2f2f2}</style></head><body>'+body+'</body></html>');
   d.close();
   setTimeout(function(){
     try{f.contentWindow.focus();f.contentWindow.print();}catch(e){toast('ماقدرتش أفتح الطباعة');}
