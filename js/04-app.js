@@ -6250,11 +6250,17 @@ function bcItemHTML(t,it,i){
     '<button class="bcx" data-act="bcDel" data-t="'+esc(t.id)+'" data-i="'+i+'" aria-label="حذف الصنف">×</button></div></div>';
 }
 /* صف التبويبات: كل علبة فيها اسمها وعدد العلب (قابل للكتابة) وترس للتعديل، والمجموع على الشمال */
+/* مجموع العلبة = إجمالي الكميات في العلبة الواحدة مضروب في عدد العلب */
+function bcBoxTotal(t){
+  var count=Number(t.count)||0;
+  return (t.items||[]).reduce(function(a,it){return a+(Number(it.q)||0)*count;},0);
+}
 function bcTabsRowHTML(){
   var T=bcData();
   var tabs=T.map(function(t){
     return '<div class="bctab"><span class="bctn">'+esc(t.name)+'</span>'+
       '<input class="bctc" type="number" inputmode="numeric" min="0" step="1" value="'+(Number(t.count)?Number(t.count):'')+'" placeholder="0" data-bc="cnt" data-t="'+esc(t.id)+'" aria-label="عدد العلب">'+
+      '<span class="meta bctot" style="font-size:13px;font-weight:700">مجموع العلبة: '+bcBoxTotal(t)+'</span>'+
       '<div class="bcacts"><button class="bcgear" data-act="bcEdit" data-t="'+esc(t.id)+'" aria-label="تعديل العلبة">'+BC_GEAR+'</button><button class="bcgear" data-act="bcPdfBox" data-t="'+esc(t.id)+'" aria-label="استخراج PDF للعلبة">'+BC_PDF+'</button></div></div>';
   }).join('');
   return '<div class="bcstack">'+tabs+'<button class="bctab-add" data-act="bcNew" aria-label="علبة جديدة">+ علبة جديدة</button></div>';
